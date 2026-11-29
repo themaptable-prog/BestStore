@@ -1,0 +1,100 @@
+{
+  "version": "0.01",
+  "suite": "0.01",
+  "build": "dd2b00bfaa0dcf4be9ae3f5a132e7acabba5e95c4c77bc96c8c59c565bff40ad",
+  "time": "2026-11-29T13:01:10.478Z",
+  "runtime": "v22.16.0",
+  "passed": 20,
+  "failed": 0,
+  "tests": [
+    {
+      "id": "STATIC-001",
+      "status": "pass"
+    },
+    {
+      "id": "STATIC-002",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-001",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-002",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-TAMPER-ciphertext",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-TAMPER-salt",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-TAMPER-iv",
+      "status": "pass"
+    },
+    {
+      "id": "CRYPTO-003",
+      "status": "pass"
+    },
+    {
+      "id": "LEGACY-001",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-iterations-9",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-iterations-10",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-iterations-11",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-cipher-12",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-kdf-13",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-salt-14",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-iv-15",
+      "status": "pass"
+    },
+    {
+      "id": "FORMAT-ciphertext-16",
+      "status": "pass"
+    },
+    {
+      "id": "SCHEMA-001",
+      "status": "pass"
+    },
+    {
+      "id": "SCHEMA-002",
+      "status": "pass"
+    },
+    {
+      "id": "RNG-001",
+      "status": "pass"
+    }
+  ],
+  "unverified": [
+    "Real browser workflow",
+    "Native filesystem permissions and actual writes",
+    "Mobile touch",
+    "Clipboard",
+    "Lifecycle and suspension",
+    "Cloud sync"
+  ],
+  "releaseGate": "preview-only"
+}

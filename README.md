@@ -1,0 +1,16 @@
+# BestStore v0.01 — development preview
+Use synthetic data only. This is the first safety baseline, not a production password manager. Open BestStore.html locally. New vaults require a confirmed master passphrase (minimum 16 characters; choose a genuinely random one). Existing BestStore-v1 vaults retain all four original input methods for compatibility; weak legacy secrets remain weak. Quick unlock and device-protected keys are deferred.
+
+## Storage
+Link a new empty .enc file to save changes automatically. Opening an existing file through the native picker permits writing to that file only when permission is granted. Fallback imports are memory-only until explicitly linked or exported. Existing browser cache is read-only; no new OPFS writes or persistent file-handle reuse in this version. A downloaded backup is not automatically verified; reopen it separately. Unsaved changes survive locking as an encrypted memory snapshot, not closing the browser. A linked file is checked against the last known contents before each write, then reread and decrypted after writing. This detects many conflicts but is not an atomic cross-device lock. Do not edit the same file simultaneously. Use separate backups. Sync via a user-selected cloud-synced folder only; background rotation and sync companion deferred.
+
+## One-command automated TestLab
+Install Node.js 22 or newer if necessary. Open a terminal in this folder and run `node TestLab.mjs`. No npm dependencies. The compact BestStore-TestResults.json is overwritten with actual results. Tests exercise extracted production crypto/validation/RNG code and script syntax/CSP hash; they are not browser integration tests. Never run test tools with a real vault. Browser navigation in the build environment was blocked by administrator policy (file and localhost), so browser tests were not executed.
+
+## Three guided device checks (dummy data)
+1. Open the local HTML, create a disposable vault with a random test passphrase and link a new empty test file. Add an entry, edit it, save, lock, reopen it, and verify the edited value. If linking is unsupported, export and reopen a downloaded backup instead; note this limitation.
+2. Create another disposable vault after locking. Confirm the first file remains unchanged. Try importing a damaged copy, then open a valid backup with a wrong and correct passphrase. Confirm passwords are masked and editor fields clear on lock.
+3. Leave the dummy vault idle for three minutes or background it for over 30 seconds, return and confirm it locks. Try the generator and copy a dummy value. Note device/browser, pass/fail/unsupported, and any error. Return the JSON and these three outcomes. Do not include secrets or real paths.
+
+## Known limitations
+No independent audit, no verified native browser runs, no persistent convenience unlocking, no recovery key, no full multi-vault library, no background sync, no expanded passphrase dictionary or rigorous entropy model. Browser memory and clipboard cannot be guaranteed erased; clipboard expiry not implemented. Editor drafts may be discarded on lock. Master secret remains in memory while unlocked. File format remains BestStore-v1; new saves use PBKDF2 600,000 iterations, so older readers must honor envelope iteration metadata. No security claim beyond tested behavior. Do not use as primary password manager yet.

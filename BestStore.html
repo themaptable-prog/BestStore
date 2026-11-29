@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mlu01nW36nnv51r99aSJa5aPaCiWQdDdBqjjigviv6c='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BestStore v0.01 — Development Preview</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #121722;
+    --surface-2: #192130;
+    --surface-3: #222d40;
+    --border: #2a364d;
+    --text: #e6edf7;
+    --text-muted: #8b9bb4;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --success: #22c55e;
+    --success-dim: rgba(34, 197, 94, 0.15);
+    --warn: #f59e0b;
+    --warn-dim: rgba(245, 158, 11, 0.16);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.15);
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header & Environment Banner */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.2px;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #fff;
+  }
+
+  .env-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid;
+  }
+
+  .env-online {
+    background: var(--warn-dim);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+
+  .env-local {
+    background: var(--success-dim);
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.45);
+  }
+
+  .sub-status {
+    max-width: 920px;
+    margin: 8px auto 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  main {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px;
+    flex: 1;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  h2, h3 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+  }
+
+  .muted { color: var(--text-muted); font-size: 0.85rem; }
+
+  /* Buttons & Inputs */
+  button {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 9px 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  }
+
+  button:active { transform: scale(0.98); }
+  button:hover { border-color: #3f5175; background: var(--surface-3); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  button.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  button.primary:hover { background: #0369a1; }
+
+  button.success {
+    background: #15803d;
+    border-color: #22c55e;
+    color: #fff;
+  }
+
+  button.danger {
+    background: var(--danger-dim);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
+
+  button.small {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    border-radius: 7px;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  input[type="search"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  textarea { resize: vertical; min-height: 70px; }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  /* Unlock Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .mode-tab {
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    text-align: center;
+    background: var(--bg);
+  }
+
+  .mode-tab.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* 9-Point Swipe Pattern */
+  .pattern-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #patternCanvas {
+    width: 250px;
+    height: 250px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* 9-Colour Grid */
+  .colour-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 270px;
+    margin: 0 auto;
+  }
+
+  .colour-cell {
+    height: 68px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.82rem;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.75);
+    user-select: none;
+  }
+
+  .colour-cell.flash {
+    transform: scale(0.93);
+    border-color: #fff;
+  }
+
+  /* Vault Toolbar & Entries */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .search-box {
+    flex: 1 1 230px;
+  }
+
+  .entry-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 13px;
+    margin-bottom: 11px;
+  }
+
+  .entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding-bottom: 8px;
+  }
+
+  .entry-title {
+    font-weight: 700;
+    font-size: 1rem;
+    word-break: break-word;
+  }
+
+  .entry-title a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 82px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.05);
+  }
+
+  .field-row:last-child { border-bottom: none; }
+
+  .field-label {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .field-val {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+
+  .field-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .timer-pill {
+    font-size: 0.72rem;
+    color: #fbbf24;
+    font-family: var(--mono);
+    margin-left: 6px;
+  }
+
+  /* Generator Panel */
+  .gen-output {
+    font-family: var(--mono);
+    font-size: 1.02rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    word-break: break-all;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .entropy-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--bg);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .entropy-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.2s, background 0.2s;
+  }
+
+  .check-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    background: var(--bg);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .check-item input { width: auto; accent-color: var(--accent); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid var(--accent);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 100;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    max-width: 92vw;
+    text-align: center;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 560px) {
+    .field-row {
+      grid-template-columns: 1fr auto;
+    }
+    .field-label {
+      grid-column: 1 / -1;
+      margin-bottom: -4px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon">BS</div>
+      <span>BestStore v0.01 · Preview</span>
+    </div>
+    <span id="envBadge" class="env-badge">DETECTING...</span>
+  </div>
+  <div class="sub-status">
+    <span id="storageStatus">Checking local cache...</span>
+    <span id="vaultMeta">Locked</span>
+  </div>
+</header>
+
+<main><div class="card muted">Development preview — use disposable data only. Keep independent encrypted backups. Local execution does not guarantee network isolation.</div>
+
+  <!-- ==================== LOCKED / UNLOCK VIEW ==================== -->
+  <section id="lockView">
+
+    <!-- Quick Detected File Banner -->
+    <div class="card" id="quickSourceCard">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h3 style="margin-bottom: 3px;">Detected Vault Source</h3>
+          <div id="detectedSourceDesc" class="muted">Checking legacy browser cache...</div>
+        </div>
+        <div class="row">
+          <button id="btnUseDetected" class="primary hidden">Load Detected Vault</button>
+          <button id="btnPickFile" class="small">Open .enc File</button>
+          <button id="btnNewVaultMode" class="small">Create New Vault</button>
+        </div>
+      </div>
+      <input type="file" id="fileInputFallback" accept=".enc,.json,application/json" class="hidden" />
+    </div>
+
+    <!-- Unlock / Create Card -->
+    <div class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+        <h2 id="authTitle" style="margin:0;">Unlock Vault</h2>
+        <label class="check-item" style="padding: 5px 9px; font-size: 0.76rem;">
+          <input type="checkbox" id="chkRememberMode" checked />
+          Remember input method
+        </label>
+      </div>
+
+      <!-- 4 Input Method Selector -->
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab" data-mode="alphanumeric">Alphanumeric</button>
+        <button type="button" class="mode-tab" data-mode="integer">Integer PIN</button>
+        <button type="button" class="mode-tab" data-mode="pattern">9-Dot Swipe</button>
+        <button type="button" class="mode-tab" data-mode="colours">9-Colour Grid</button>
+      </div>
+
+      <!-- Mode 1: Alphanumeric -->
+      <div id="input-alphanumeric" class="auth-panel">
+        <label for="alphaSecret">Master Passphrase / Password</label>
+        <div class="row">
+          <input type="password" id="alphaSecret" placeholder="Enter passphrase..." autocomplete="off" style="flex:1;" />
+          <button type="button" id="toggleAlphaPeek" class="small">Show</button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Positive Integer -->
+      <div id="input-integer" class="auth-panel hidden">
+        <label for="intSecret">Positive Integer Key (digits 0-9, no leading spaces)</label>
+        <input type="password" id="intSecret" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 48291047" autocomplete="off" />
+      </div>
+
+      <!-- Mode 3: 9-Point Swipe Pattern -->
+      <div id="input-pattern" class="auth-panel hidden">
+        <div class="pattern-wrap">
+          <canvas id="patternCanvas" width="250" height="250"></canvas>
+          <div class="row">
+            <span id="patternCount" class="muted">0 nodes selected</span>
+            <button type="button" id="btnClearPattern" class="small">Clear Pattern</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 4: 9-Colour Grid -->
+      <div id="input-colours" class="auth-panel hidden">
+        <div class="colour-grid" id="colourGrid"></div>
+        <div class="row" style="justify-content: center; margin-top: 10px;">
+          <span id="colourCount" class="muted">0 colours selected</span>
+          <button type="button" id="btnClearColours" class="small">Clear Sequence</button>
+        </div>
+      </div>
+
+      <!-- Confirm secret when creating a new vault -->
+      <div id="createOptions" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+        <label for="vaultNameInput">Vault Label (stored in metadata)</label>
+        <input type="text" id="vaultNameInput" value="BestStore Vault" style="margin-bottom: 10px;" />
+        <label for="confirmSecret">Confirm master passphrase</label><input type="password" id="confirmSecret" autocomplete="off" style="margin-bottom:10px"><div class="muted" style="margin-bottom: 8px;">
+          Tip: Enter your chosen key above, then click <strong>Initialize &amp; Save New Vault</strong>. Your vault is encrypted locally using PBKDF2-SHA256 (600,000 iterations for new saves) + AES-256-GCM.
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 14px; justify-content: space-between;">
+        <button type="button" id="btnAuthSubmit" class="primary" style="flex: 1 1 200px;">Unlock Vault</button>
+        <button type="button" id="btnToggleGeneratorFromLock">Password &amp; Passphrase Generator</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ==================== UNLOCKED VAULT VIEW ==================== -->
+  <section id="vaultView" class="hidden">
+
+    <!-- Action Bar -->
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="searchInput" class="search-box" placeholder="Search use, URL, username, notes..." />
+        <button type="button" id="btnAddEntry" class="primary">+ Add Entry</button>
+        <button type="button" id="btnSaveNow" class="success">Save Vault</button>
+        <button type="button" id="btnLockVault" class="danger">Lock</button>
+      </div>
+
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <button type="button" id="btnExportDatedBackup" class="small">Download Dated Backup (.enc)</button>
+          <button type="button" id="btnExportAccessible" class="small">Accessible Export (.html)</button>
+          <button type="button" id="btnSetDiskFile" class="small">Link Disk File</button>
+        </div>
+        <button type="button" id="btnToggleGeneratorFromVault" class="small">Generator</button>
+      </div>
+    </div>
+
+    <!-- Add / Edit Entry Form -->
+    <div class="card hidden" id="entryFormCard">
+      <h3 id="entryFormTitle">New Entry</h3>
+      <input type="hidden" id="editEntryId" />
+      <div class="grid-2">
+        <div>
+          <label for="fUse">Use (App Name, URL, or blank)</label>
+          <input type="text" id="fUse" placeholder="e.g. GitHub or https://github.com" />
+        </div>
+        <div>
+          <label for="fUser">Username / Email</label>
+          <input type="text" id="fUser" placeholder="username or email" />
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <label for="fPass">Password</label>
+        <div class="row">
+          <input type="password" id="fPass" autocomplete="off" placeholder="Password or generated passphrase" style="flex:1; font-family: var(--mono);" />
+          <button type="button" id="btnFillGenerated" class="small">Use Generated</button>
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <label for="fNote">Notes</label>
+        <textarea id="fNote" placeholder="Recovery codes, PINs, security notes..."></textarea>
+      </div>
+      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+        <button type="button" id="btnCancelEntry">Cancel</button>
+        <button type="button" id="btnSaveEntry" class="primary">Save Entry</button>
+      </div>
+    </div>
+
+    <!-- Entries Container -->
+    <div id="entriesContainer"></div>
+
+  </section>
+
+  <!-- ==================== PASSWORD & PASSPHRASE GENERATOR ==================== -->
+  <section id="generatorCard" class="card">
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+      <h2 style="margin:0;">Password &amp; Passphrase Generator</h2>
+      <div class="row">
+        <button type="button" class="small gen-mode-btn primary" data-genmode="password">Password Rules</button>
+        <button type="button" class="small gen-mode-btn" data-genmode="passphrase">Passphrase</button>
+      </div>
+    </div>
+
+    <div class="gen-output">
+      <span id="genResultText">Click Generate</span>
+      <div class="row" style="flex-shrink:0;">
+        <button type="button" id="btnGenRefresh" class="small primary">Generate</button>
+        <button type="button" id="btnGenCopy" class="small">Copy</button>
+      </div>
+    </div>
+    <div class="entropy-bar"><div id="entropyFill" class="entropy-fill"></div></div>
+    <div id="entropyLabel" class="muted" style="margin-bottom: 12px;">Strength: —</div>
+
+    <!-- Password Mode Controls -->
+    <div id="genPasswordControls">
+      <div class="grid-2">
+        <div>
+          <label for="genLength">Length: <strong id="genLengthVal">20</strong></label>
+          <input type="range" id="genLength" min="8" max="64" value="20" style="width:100%;" />
+        </div>
+        <div>
+          <label for="genMinDigits">Minimum Numbers / Symbols</label>
+          <div class="row">
+            <input type="number" id="genMinNumbers" min="0" max="15" value="2" title="Min numbers" style="width: 80px;" />
+            <input type="number" id="genMinSymbols" min="0" max="15" value="2" title="Min symbols" style="width: 80px;" />
+          </div>
+        </div>
+      </div>
+
+      <div class="check-grid">
+        <label class="check-item"><input type="checkbox" id="optUpper" checked /> Uppercase (A-Z)</label>
+        <label class="check-item"><input type="checkbox" id="optLower" checked /> Lowercase (a-z)</label>
+        <label class="check-item"><input type="checkbox" id="optNumbers" checked /> Numbers (0-9)</label>
+        <label class="check-item"><input type="checkbox" id="optSymbols" checked /> Symbols (!@#$...)</label>
+        <label class="check-item"><input type="checkbox" id="optNoAmbiguous" /> Exclude Ambiguous (0O1lI)</label>
+        <label class="check-item"><input type="checkbox" id="optNoRepeat" /> No Consecutive Repeats</label>
+        <label class="check-item"><input type="checkbox" id="optStartLetter" /> Must Start With Letter</label>
+        <label class="check-item"><input type="checkbox" id="optPronounceable" /> Pronounceable Syllables</label>
+      </div>
+
+      <div class="grid-2" style="margin-top: 8px;">
+        <div>
+          <label for="optCustomSymbols">Custom Symbol Set</label>
+          <input type="text" id="optCustomSymbols" value="!@#$%^&*_-+=?" />
+        </div>
+        <div>
+          <label for="optExcludeChars">Exclude Specific Characters</label>
+          <input type="text" id="optExcludeChars" placeholder="e.g. {}[]()\/&quot;'" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Passphrase Mode Controls -->
+    <div id="genPassphraseControls" class="hidden">
+      <div class="grid-2">
+        <div>
+          <label for="phraseWords">Word Count: <strong id="phraseWordsVal">5</strong></label>
+          <input type="range" id="phraseWords" min="3" max="10" value="5" style="width:100%;" />
+        </div>
+        <div>
+          <label for="phraseSeparator">Word Separator</label>
+          <select id="phraseSeparator">
+            <option value="-">Hyphen (word-word-word)</option>
+            <option value=".">Period (word.word.word)</option>
+            <option value="_">Underscore (word_word_word)</option>
+            <option value=" ">Space (word word word)</option>
+            <option value="">None (WordWordWord)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="check-grid">
+        <label class="check-item"><input type="checkbox" id="phraseCapitalize" checked /> Capitalize Each Word</label>
+        <label class="check-item"><input type="checkbox" id="phraseAppendNumber" checked /> Append Random Number</label>
+        <label class="check-item"><input type="checkbox" id="phraseAppendSymbol" /> Append Random Symbol</label>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================================
+     1. ENVIRONMENT DETECTION & VISUAL ORIGIN INDICATOR
+     ========================================================================= */
+  const isLocalDirect = window.location.protocol === "file:" ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1";
+
+  const envBadge = document.getElementById("envBadge");
+  if (isLocalDirect) {
+    envBadge.textContent = "LOCAL FILE / SERVER";
+    envBadge.classList.add("env-local");
+  } else {
+    envBadge.textContent = "REMOTE CODE • DO NOT USE REAL SECRETS";
+    envBadge.classList.add("env-online");
+  }
+
+  /* =========================================================================
+     2. STATE & CONSTANTS
+     ========================================================================= */
+  const PREF_MODE_KEY = "beststore_preferred_unlock_mode";
+  const OPFS_VAULT_NAME = "beststore-active.enc";
+  const IDB_NAME = "BestStoreHandleDB";
+  const IDB_STORE = "handles";
+  const KDF_ITERATIONS = 600000;
+  const LEGACY_ITERATIONS = 310000;
+  const MAX_FILE = 16 * 1024 * 1024;
+  let memoryOnly = false;
+  let dirty = false, busy = false, lastActivity = Date.now(), hiddenAt = 0, linkedBaseline = null;
+  let saveQueue = Promise.resolve();
+  const pref = { get(){try{return localStorage.getItem(PREF_MODE_KEY)}catch{return null}}, set(v){try{localStorage.setItem(PREF_MODE_KEY,v)}catch{}}, clear(){try{localStorage.removeItem(PREF_MODE_KEY)}catch{}} };
+
+  let activeMode = pref.get() || "alphanumeric";
+  let isCreateMode = false;
+  let cachedFileHandle = null; // FileSystemFileHandle (when supported)
+  let loadedRawEnvelope = null; // Parsed JSON envelope ready to unlock
+  let loadedSourceLabel = "OPFS Private Cache";
+  let activeKeyBytes = null; // Uint8Array canonical secret kept in RAM while unlocked
+  let vaultData = null; // { name, createdAt, updatedAt, entries: [] }
+  let revealedTimers = new Map(); // entryId -> timeoutId
+  let patternSequence = [];
+  let colourSequence = [];
+
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  /* =========================================================================
+     3. INDEXEDDB HANDLE CACHE + OPFS FILE DETECTION
+     ========================================================================= */
+  function openHandleDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCachedFileHandle(handle) {
+    try {
+      const db = await openHandleDB();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(handle, "primaryVaultHandle");
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+      cachedFileHandle = handle;
+    } catch (_) {}
+  }
+
+  async function getCachedFileHandle() {
+    try {
+      const db = await openHandleDB();
+      return await new Promise((res) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get("primaryVaultHandle");
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function readOPFSVault() {
+    if (!navigator.storage || !navigator.storage.getDirectory) return null;
+    try {
+      const root = await navigator.storage.getDirectory();
+      const fh = await root.getFileHandle(OPFS_VAULT_NAME);
+      const file = await fh.getFile();
+      if(file.size > MAX_FILE) throw new Error("File too large");
+      const text = await file.text();
+      const parsed = JSON.parse(text); validateEnvelope(parsed); return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function writeOPFSVault(envelopeObj) {
+    if (!navigator.storage || !navigator.storage.getDirectory) return false;
+    try {
+      const root = await navigator.storage.getDirectory();
+      const fh = await root.getFileHandle(OPFS_VAULT_NAME, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(JSON.stringify(envelopeObj, null, 2));
+      await writable.close();
+      return (await (await fh.getFile()).text()) === JSON.stringify(envelopeObj, null, 2);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function detectAvailableVaultSources() {
+    const descEl = document.getElementById("detectedSourceDesc");
+    const statusEl = document.getElementById("storageStatus");
+    const btnDetect = document.getElementById("btnUseDetected");
+
+    cachedFileHandle = null; // Explicit linking only in this preview.
+    const opfsEnv = await readOPFSVault();
+
+    if (cachedFileHandle) {
+      descEl.textContent = `Cached disk file detected: "${cachedFileHandle.name}" (1-tap permission confirm)`;
+      statusEl.textContent = `Linked file: ${cachedFileHandle.name}`;
+      btnDetect.classList.remove("hidden");
+      btnDetect.textContent = `Load "${cachedFileHandle.name}"`;
+      btnDetect.onclick = async () => {
+        try {
+          const perm = await cachedFileHandle.requestPermission({ mode: "readwrite" });
+          if (perm !== "granted") {
+            showToast("File permission declined.");
+            return;
+          }
+          const file = await cachedFileHandle.getFile();
+          const parsed = JSON.parse(await file.text());
+          validateEnvelope(parsed);
+          loadedRawEnvelope = parsed;
+          loadedSourceLabel = `Disk File: ${cachedFileHandle.name}`;
+          setCreateMode(false);
+          showToast(`Loaded "${cachedFileHandle.name}". Enter key to unlock.`);
+        } catch (err) {
+          showToast("Could not read cached file: " + err.message);
+        }
+      };
+    } else if (opfsEnv) {
+      loadedRawEnvelope = opfsEnv;
+      loadedSourceLabel = "Legacy OPFS snapshot";
+      const updated = opfsEnv.updatedAt ? new Date(opfsEnv.updatedAt).toLocaleString() : "Unknown";
+      descEl.textContent = `Detected legacy OPFS vault "${opfsEnv.label || "BestStore"}" (Updated: ${updated})`;
+      statusEl.textContent = "Source: Legacy OPFS snapshot (read only)";
+      btnDetect.classList.remove("hidden");
+      btnDetect.textContent = "Ready — Enter Key Below";
+      btnDetect.onclick = () => {
+        setCreateMode(false);
+        focusActiveInput();
+      };
+      setCreateMode(false);
+    } else {
+      descEl.textContent = "No existing vault detected in this origin. Create a new vault or open an .enc file.";
+      statusEl.textContent = "Source: None yet";
+      btnDetect.classList.add("hidden");
+      setCreateMode(true);
+    }
+  }
+
+  function validateEnvelope(obj) {
+    if (!obj || obj.format !== "BestStore-v1" || obj.kdf !== "PBKDF2-SHA256" || obj.cipher !== "AES-256-GCM") throw new Error("Unsupported vault format");
+    const n = obj.iterations ?? LEGACY_ITERATIONS;
+    if (!Number.isInteger(n) || n < LEGACY_ITERATIONS || n > 2000000) throw new Error("Invalid KDF iterations");
+    for (const [k,min,max] of [["salt",16,16],["iv",12,12],["ciphertext",16,MAX_FILE]]) {
+      const v=obj[k]; if(typeof v!=="string" || v.length>MAX_FILE*2 || !/^[A-Za-z0-9+/]+={0,2}$/.test(v) || v.length%4) throw new Error("Invalid "+k);
+      const size=atob(v).length; if(size<min || size>max) throw new Error("Invalid "+k+" length");
+    }
+  }
+  function validateData(d) {
+    if(!d || typeof d.name!=="string" || !Array.isArray(d.entries) || d.entries.length>10000) throw new Error("Invalid vault contents");
+    const ids=new Set(); for(const e of d.entries){if(!e || typeof e.id!=="string" || ids.has(e.id)) throw new Error("Invalid entry ID"); ids.add(e.id); for(const k of ["use","username","password","note"]) if(typeof e[k]!=="string" || e[k].length>100000) throw new Error("Invalid entry field");} return d;
+  }
+  async function readEnvelope(file){if(file.size>MAX_FILE) throw new Error("File too large"); const text=await file.text(); const parsed=JSON.parse(text); validateEnvelope(parsed); return {parsed,text};}
+  function clearEditor(){for(const id of ["editEntryId","fUse","fUser","fPass","fNote"]) document.getElementById(id).value=""; document.getElementById("entryFormCard").classList.add("hidden");}
+  function detach(){cachedFileHandle=null; linkedBaseline=null; memoryOnly=false;}
+  function setBusy(v){busy=v; for(const el of document.querySelectorAll("button,input,textarea,select")){if(v){el.dataset.wasDisabled=String(el.disabled);el.disabled=true;}else if(el.dataset.wasDisabled!==undefined){el.disabled=el.dataset.wasDisabled==="true";delete el.dataset.wasDisabled;}}}
+  
+
+  /* =========================================================================
+     4. CRYPTOGRAPHY (PBKDF2-SHA256 + AES-256-GCM)
+     ========================================================================= */
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  function bufToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBuf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  async function deriveAesKey(secretBytes, saltBytes, iterations = KDF_ITERATIONS) {
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      secretBytes,
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: saltBytes,
+        iterations,
+        hash: "SHA-256"
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptVault(dataObj, secretBytes) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(secretBytes, salt, KDF_ITERATIONS);
+    const plaintext = enc.encode(JSON.stringify(dataObj));
+    const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+    return {
+      format: "BestStore-v1",
+      kdf: "PBKDF2-SHA256",
+      iterations: KDF_ITERATIONS,
+      cipher: "AES-256-GCM",
+      label: dataObj.name || "BestStore Vault",
+      updatedAt: new Date().toISOString(),
+      salt: bufToBase64(salt),
+      iv: bufToBase64(iv),
+      ciphertext: bufToBase64(cipherBuf)
+    };
+  }
+
+  async function decryptVault(envelope, secretBytes) {
+    validateEnvelope(envelope);
+    const salt = base64ToBuf(envelope.salt);
+    const iv = base64ToBuf(envelope.iv);
+    const ciphertext = base64ToBuf(envelope.ciphertext);
+    const key = await deriveAesKey(secretBytes, salt, envelope.iterations ?? LEGACY_ITERATIONS);
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+    return validateData(JSON.parse(dec.decode(plainBuf)));
+  }
+
+  /* =========================================================================
+     5. FOUR UNLOCK INPUT MODES
+     ========================================================================= */
+  function setUnlockMode(mode) {
+    activeMode = mode;
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+    document.querySelectorAll(".auth-panel").forEach(panel => {
+      panel.classList.toggle("hidden", panel.id !== `input-${mode}`);
+    });
+    if (document.getElementById("chkRememberMode").checked) {
+      pref.set(mode);
+    }
+    if (mode === "pattern") drawPatternCanvas();
+  }
+
+  document.querySelectorAll(".mode-tab").forEach(btn => {
+    btn.addEventListener("click", () => setUnlockMode(btn.dataset.mode));
+  });
+
+  document.getElementById("chkRememberMode").addEventListener("change", (e) => {
+    if (e.target.checked) pref.set(activeMode);
+    else pref.clear();
+  });
+
+  document.getElementById("toggleAlphaPeek").addEventListener("click", (e) => {
+    const inp = document.getElementById("alphaSecret");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    e.target.textContent = show ? "Hide" : "Show";
+  });
+
+  function focusActiveInput() {
+    if (activeMode === "alphanumeric") document.getElementById("alphaSecret").focus();
+    if (activeMode === "integer") document.getElementById("intSecret").focus();
+  }
+
+  /* --- 9-Dot Swipe Pattern Canvas --- */
+  const patternCanvas = document.getElementById("patternCanvas");
+  const pCtx = patternCanvas.getContext("2d");
+  const dotCoords = [];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      dotCoords.push({ idx: r * 3 + c, x: 50 + c * 75, y: 50 + r * 75 });
+    }
+  }
+  let isSwiping = false;
+  let pointerPos = null;
+
+  function drawPatternCanvas() {
+    pCtx.clearRect(0, 0, 250, 250);
+    // Lines
+    if (patternSequence.length > 0) {
+      pCtx.strokeStyle = "#38bdf8";
+      pCtx.lineWidth = 4;
+      pCtx.lineCap = "round";
+      pCtx.lineJoin = "round";
+      pCtx.beginPath();
+      patternSequence.forEach((dotIdx, i) => {
+        const pt = dotCoords[dotIdx];
+        if (i === 0) pCtx.moveTo(pt.x, pt.y);
+        else pCtx.lineTo(pt.x, pt.y);
+      });
+      if (isSwiping && pointerPos) pCtx.lineTo(pointerPos.x, pointerPos.y);
+      pCtx.stroke();
+    }
+    // Nodes
+    dotCoords.forEach(pt => {
+      const selected = patternSequence.includes(pt.idx);
+      pCtx.beginPath();
+      pCtx.arc(pt.x, pt.y, selected ? 16 : 11, 0, Math.PI * 2);
+      pCtx.fillStyle = selected ? "rgba(56, 189, 248, 0.25)" : "#192130";
+      pCtx.fill();
+      pCtx.lineWidth = 2;
+      pCtx.strokeStyle = selected ? "#38bdf8" : "#475569";
+      pCtx.stroke();
+
+      pCtx.beginPath();
+      pCtx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+      pCtx.fillStyle = selected ? "#38bdf8" : "#94a3b8";
+      pCtx.fill();
+    });
+    document.getElementById("patternCount").textContent = `${patternSequence.length} nodes selected`;
+  }
+
+  function getCanvasPos(e) {
+    const rect = patternCanvas.getBoundingClientRect();
+    const scaleX = patternCanvas.width / rect.width;
+    const scaleY = patternCanvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  function hitTestDot(pos) {
+    for (const pt of dotCoords) {
+      if (Math.hypot(pos.x - pt.x, pos.y - pt.y) <= 24) return pt.idx;
+    }
+    return null;
+  }
+
+  patternCanvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    patternCanvas.setPointerCapture(e.pointerId);
+    isSwiping = true;
+    patternSequence = [];
+    const pos = getCanvasPos(e);
+    pointerPos = pos;
+    const hit = hitTestDot(pos);
+    if (hit !== null) patternSequence.push(hit);
+    drawPatternCanvas();
+  });
+
+  patternCanvas.addEventListener("pointermove", (e) => {
+    if (!isSwiping) return;
+    const pos = getCanvasPos(e);
+    pointerPos = pos;
+    const hit = hitTestDot(pos);
+    if (hit !== null && !patternSequence.includes(hit)) {
+      patternSequence.push(hit);
+    }
+    drawPatternCanvas();
+  });
+
+  patternCanvas.addEventListener("pointerup", () => {
+    isSwiping = false;
+    pointerPos = null;
+    drawPatternCanvas();
+  });
+
+  document.getElementById("btnClearPattern").addEventListener("click", () => {
+    patternSequence = [];
+    drawPatternCanvas();
+  });
+
+  /* --- 9-Colour Grid --- */
+  const COLOURS = [
+    { id: "RED", name: "Red", hex: "#dc2626" },
+    { id: "ORG", name: "Orange", hex: "#ea580c" },
+    { id: "YEL", name: "Amber", hex: "#ca8a04" },
+    { id: "GRN", name: "Green", hex: "#16a34a" },
+    { id: "TEA", name: "Teal", hex: "#0d9488" },
+    { id: "BLU", name: "Blue", hex: "#2563eb" },
+    { id: "IND", name: "Indigo", hex: "#4f46e5" },
+    { id: "PUR", name: "Purple", hex: "#9333ea" },
+    { id: "PNK", name: "Pink", hex: "#db2777" }
+  ];
+
+  const colourGridEl = document.getElementById("colourGrid");
+  COLOURS.forEach((c, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "colour-cell";
+    btn.style.background = c.hex;
+    btn.textContent = `${idx + 1} • ${c.name}`;
+    btn.addEventListener("click", () => {
+      colourSequence.push(c.id);
+      btn.classList.add("flash");
+      setTimeout(() => btn.classList.remove("flash"), 140);
+      document.getElementById("colourCount").textContent = `${colourSequence.length} colours selected`;
+    });
+    colourGridEl.appendChild(btn);
+  });
+
+  document.getElementById("btnClearColours").addEventListener("click", () => {
+    colourSequence = [];
+    document.getElementById("colourCount").textContent = "0 colours selected";
+  });
+
+  function extractCanonicalSecretBytes() {
+    if (activeMode === "alphanumeric") {
+      const val = document.getElementById("alphaSecret").value;
+      if (!val || val.length < 4) throw new Error("Enter at least 4 characters.");
+      return enc.encode(`mode:alpha|${val}`);
+    }
+    if (activeMode === "integer") {
+      const val = document.getElementById("intSecret").value.trim();
+      if (!/^[1-9][0-9]{3,}$/.test(val)) {
+        throw new Error("Enter a positive integer of at least 4 digits (no leading zero).");
+      }
+      return enc.encode(`mode:int|${val}`);
+    }
+    if (activeMode === "pattern") {
+      if (patternSequence.length < 4) throw new Error("Connect at least 4 dots in your pattern.");
+      return enc.encode(`mode:pattern|${patternSequence.join("-")}`);
+    }
+    if (activeMode === "colours") {
+      if (colourSequence.length < 4) throw new Error("Tap at least 4 colours in sequence.");
+      return enc.encode(`mode:colours|${colourSequence.join("-")}`);
+    }
+    throw new Error("Unsupported unlock mode.");
+  }
+
+  function clearAuthInputs() {
+    document.getElementById("confirmSecret").value="";
+    document.getElementById("alphaSecret").value = "";
+    document.getElementById("alphaSecret").type="password";document.getElementById("toggleAlphaPeek").textContent="Show";
+    document.getElementById("intSecret").value = "";
+    patternSequence = [];
+    drawPatternCanvas();
+    colourSequence = [];
+    document.getElementById("colourCount").textContent = "0 colours selected";
+  }
+
+  /* =========================================================================
+     6. UNLOCK, CREATE, SAVE, BACKUP & ACCESSIBLE EXPORT
+     ========================================================================= */
+  function setCreateMode(create) {
+    isCreateMode = create;
+    document.getElementById("authTitle").textContent = create ? "Create New Encrypted Vault" : "Unlock Vault";
+    document.getElementById("createOptions").classList.toggle("hidden", !create);
+    document.getElementById("btnAuthSubmit").textContent = create ? "Initialize New Vault" : "Unlock Vault";
+  }
+
+  document.getElementById("btnNewVaultMode").addEventListener("click", () => {
+    if(busy)return; if(memoryOnly && !confirm("Discard the unsaved encrypted snapshot?"))return; detach(); loadedRawEnvelope=null; clearAuthInputs(); setCreateMode(true);
+    showToast("Creating a new vault. Use a strong master passphrase.");
+  });
+
+  // File picker (uses showOpenFilePicker when available to cache handle, else <input type="file">)
+  document.getElementById("btnPickFile").addEventListener("click", async () => {
+    if(busy)return; if(memoryOnly && !confirm("Discard the unsaved encrypted snapshot if another vault is opened?"))return; setBusy(true); try{
+    if (window.showOpenFilePicker) {
+      try {
+        const [fh] = await window.showOpenFilePicker({
+          types: [{ description: "BestStore Vault", accept: { "application/json": [".enc", ".json"] } }],
+          multiple: false
+        });
+        const file = await fh.getFile();
+        const {parsed,text} = await readEnvelope(file);
+        detach(); cachedFileHandle=fh; linkedBaseline=text;
+        try{await fh.requestPermission({mode:"readwrite"});}catch{}
+        loadedRawEnvelope = parsed;
+        loadedSourceLabel = `Disk File: ${fh.name}`;
+        document.getElementById("storageStatus").textContent = `Linked file: ${fh.name}`;
+        setCreateMode(false);
+        showToast(`Loaded "${fh.name}". Enter key to unlock.`);
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+    document.getElementById("fileInputFallback").disabled=false; document.getElementById("fileInputFallback").click();
+    }catch(e){showToast(e.message||"Operation failed");}finally{setBusy(false);renderIfUnlocked();}
+  });
+
+  document.getElementById("fileInputFallback").addEventListener("change", async (e) => {
+    if(busy)return; setBusy(true); try{
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const {parsed} = await readEnvelope(file);
+      detach();
+      loadedRawEnvelope = parsed;
+      loadedSourceLabel = `Imported File: ${file.name}`;
+      document.getElementById("storageStatus").textContent = `Loaded snapshot: ${file.name}`;
+      setCreateMode(false);
+      showToast(`Loaded "${file.name}". Enter key to unlock.`);
+    } catch (err) {
+      showToast("Invalid file: " + err.message);
+    }
+    e.target.value = "";
+    }catch(e){showToast(e.message||"Operation failed");}finally{setBusy(false);renderIfUnlocked();}
+  });
+
+  document.getElementById("btnAuthSubmit").addEventListener("click", async () => {
+    if(!isLocalDirect){showToast("Download and open the local application first.");return;} if(busy)return; setBusy(true); let secretBytes; const creating=isCreateMode;
+    try {
+      secretBytes=extractCanonicalSecretBytes();
+      if(creating){
+        if(activeMode!=="alphanumeric" || document.getElementById("alphaSecret").value.length<16) throw new Error("New vaults require a strong master passphrase of at least 16 characters. Use a randomly generated one.");
+        const confirmation=document.getElementById("confirmSecret").value;
+        if(confirmation!==document.getElementById("alphaSecret").value) throw new Error("Passphrases did not match");
+        detach(); vaultData={name:document.getElementById("vaultNameInput").value.trim()||"BestStore Vault",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),entries:[]};
+        activeKeyBytes=secretBytes; dirty=true;
+      }else{
+        if(!loadedRawEnvelope)throw new Error("No vault file loaded");
+        vaultData=await decryptVault(loadedRawEnvelope,secretBytes); activeKeyBytes=secretBytes; dirty=memoryOnly;
+      }
+      clearAuthInputs(); enterUnlockedView(); lastActivity=Date.now();
+      if(creating)showToast("New vault in memory — link a file or download a backup.");
+      else showToast("Vault unlocked.");
+    }catch(err){if(secretBytes && secretBytes!==activeKeyBytes)secretBytes.fill(0);clearAuthInputs();showToast(err.message||"Unlock failed");}
+    finally{setBusy(false);renderIfUnlocked();}
+  });
+  function renderIfUnlocked(){if(vaultData)renderEntries();}
+  function persistVault(silent=false){
+    if(!vaultData||!activeKeyBytes)return Promise.resolve(false);
+    dirty=true; const snapshot=structuredClone(vaultData), key=activeKeyBytes, handle=cachedFileHandle;
+    snapshot.updatedAt=new Date().toISOString();
+    const job=async()=>{
+      try{
+        validateData(snapshot); const envelope=await encryptVault(snapshot,key); const text=JSON.stringify(envelope,null,2);
+        if(text.length>MAX_FILE)throw new Error("Vault too large");
+        loadedRawEnvelope=envelope;
+        if(!handle || handle!==cachedFileHandle)throw new Error("No linked destination — download a backup or link a file");
+        if(await handle.queryPermission({mode:"readwrite"})!=="granted")throw new Error("Write permission unavailable");
+        const current=await (await handle.getFile()).text();
+        if(current!==linkedBaseline)throw new Error("Linked file changed externally; preserve both versions");
+        const w=await handle.createWritable();await w.write(text);await w.close();
+        const check=await (await handle.getFile()).text();if(check!==text)throw new Error("Read-back verification failed");
+        await decryptVault(JSON.parse(check),key); linkedBaseline=text; dirty=false; memoryOnly=false;
+        document.getElementById("vaultMeta").textContent="Saved and verified to linked file"; if(!silent)showToast("Saved and verified");return true;
+      }catch(e){dirty=true;document.getElementById("vaultMeta").textContent="Unsaved changes — "+e.message;showToast(e.message);return false;}
+    };
+    saveQueue=saveQueue.then(job,job);return saveQueue;
+  }
+  
+
+  function enterUnlockedView() {
+    document.getElementById("lockView").classList.add("hidden");
+    document.getElementById("vaultView").classList.remove("hidden");
+    document.getElementById("vaultMeta").textContent = dirty ? "Unsaved changes — memory only" : `${vaultData.entries.length} items • Unlocked`;
+    renderEntries();
+  }
+
+  async function lockVault(force=false) {
+    if(busy)return; setBusy(true); await saveQueue;
+    
+    if(dirty){try{loadedRawEnvelope=await encryptVault(vaultData,activeKeyBytes);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);return;}} dirty=false;
+    clearEditor(); clearAuthInputs(); document.getElementById("genResultText").textContent="Click Generate"; generatedSecret="";
+    if(activeKeyBytes)activeKeyBytes.fill(0);
+    clearAllRevealTimers();
+    activeKeyBytes = null;
+    vaultData = null;
+    document.getElementById("entryFormCard").classList.add("hidden");
+    document.getElementById("entriesContainer").innerHTML = "";
+    document.getElementById("searchInput").value = "";
+    document.getElementById("vaultView").classList.add("hidden");
+    document.getElementById("lockView").classList.remove("hidden");
+    document.getElementById("vaultMeta").textContent = memoryOnly ? "Locked — unsaved encrypted snapshot in memory" : "Locked";
+    setCreateMode(false);
+    setBusy(false);
+    if(!loadedRawEnvelope) setCreateMode(true);
+    showToast("Vault locked; sensitive fields cleared.");
+  }
+
+  document.getElementById("btnLockVault").addEventListener("click", lockVault);
+  document.getElementById("btnSaveNow").addEventListener("click", async () => {if(busy)return;setBusy(true);try{await persistVault(false)}finally{setBusy(false);renderIfUnlocked();}});
+
+  // Link / Create Disk File (File System Access API where supported)
+  document.getElementById("btnSetDiskFile").addEventListener("click", async () => {
+    if(busy)return; setBusy(true); try{
+    if (!window.showSaveFilePicker) {
+      showToast("Direct disk linking isn't supported in this browser — use Dated Backup (.enc).");
+      return;
+    }
+    try {
+      const fh = await window.showSaveFilePicker({
+        suggestedName: "BestStore.enc",
+        types: [{ description: "BestStore Encrypted Vault", accept: { "application/json": [".enc"] } }]
+      });
+      const existing=await (await fh.getFile()).text();
+      if(existing){showToast("Choose a new empty file; existing files cannot be replaced through Link Disk File.");return;}
+      cachedFileHandle=fh; linkedBaseline=existing;
+      document.getElementById("storageStatus").textContent = `Linked file: ${fh.name}`;
+      await persistVault(false);
+    } catch (err) {
+      if (err.name !== "AbortError") showToast("Could not link file: " + err.message);
+    }
+    }catch(e){showToast(e.message||"Operation failed");}finally{setBusy(false);renderIfUnlocked();}
+  });
+
+  // Download Dated Encrypted Backup
+  document.getElementById("btnExportDatedBackup").addEventListener("click", async () => {
+    if(busy)return; setBusy(true); try{
+    if (!vaultData || !activeKeyBytes) return;
+    const envelope = await encryptVault(vaultData, activeKeyBytes);
+    loadedRawEnvelope=envelope;
+    const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
+    const filename = `BestStore-backup-${stamp}.enc`;
+    triggerDownload(filename, JSON.stringify(envelope, null, 2), "application/json");
+    showToast(`Download requested: ${filename}. Verify file independently.`);
+    }catch(e){showToast(e.message||"Operation failed");}finally{setBusy(false);renderIfUnlocked();}
+  });
+
+  // Accessible Offline HTML Export (with warning)
+  document.getElementById("btnExportAccessible").disabled=true;
+  document.getElementById("btnExportAccessible").title="Plaintext export disabled in preview";
+  function triggerDownload(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  /* =========================================================================
+     7. ENTRIES CRUD, FULL-FIELD SEARCH, COPY & 15s PASSWORD REVEAL
+     ========================================================================= */
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function clearAllRevealTimers() {
+    revealedTimers.forEach(t => clearTimeout(t));
+    revealedTimers.clear();
+  }
+
+  // Hide passwords immediately when app/tab loses visibility
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && revealedTimers.size > 0) {
+      clearAllRevealTimers();
+      renderEntries();
+    }
+  });
+
+  document.getElementById("btnAddEntry").addEventListener("click", () => {
+    clearAllRevealTimers(); renderEntries();
+    document.getElementById("editEntryId").value = "";
+    document.getElementById("entryFormTitle").textContent = "New Entry";
+    document.getElementById("fUse").value = "";
+    document.getElementById("fUser").value = "";
+    document.getElementById("fPass").value = "";
+    document.getElementById("fNote").value = "";
+    document.getElementById("entryFormCard").classList.remove("hidden");
+    document.getElementById("fUse").focus();
+  });
+
+  document.getElementById("btnCancelEntry").addEventListener("click", () => {
+    clearEditor();
+  });
+
+  document.getElementById("btnFillGenerated").addEventListener("click", () => {
+    const gen = generatedSecret;
+    if (gen && gen !== "Click Generate") {
+      document.getElementById("fPass").value = gen;
+      showToast("Inserted generated value.");
+    }
+  });
+
+  document.getElementById("btnSaveEntry").addEventListener("click", async () => {
+    const id = document.getElementById("editEntryId").value;
+    const entryObj = {
+      id: id || crypto.randomUUID(),
+      use: document.getElementById("fUse").value.trim(),
+      username: document.getElementById("fUser").value.trim(),
+      password: document.getElementById("fPass").value,
+      note: document.getElementById("fNote").value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+
+    if (id) {
+      const idx = vaultData.entries.findIndex(e => e.id === id);
+      if (idx !== -1) vaultData.entries[idx] = entryObj;
+    } else {
+      vaultData.entries.unshift(entryObj);
+    }
+
+    document.getElementById("entryFormCard").classList.add("hidden");
+    clearEditor(); setBusy(true); try{const ok=await persistVault(true); showToast(ok?"Entry saved and verified":"Entry changed in memory — not saved");}finally{setBusy(false);renderEntries();}
+  });
+
+  document.getElementById("searchInput").addEventListener("input", () => {
+    // Changing screen/filter re-hides any revealed passwords
+    clearAllRevealTimers();
+    renderEntries();
+  });
+
+  async function copyText(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Copied ${label} to clipboard.`);
+    } catch (_) {
+      showToast("Clipboard permission blocked.");
+    }
+  }
+
+  function renderEntries() {
+    const container = document.getElementById("entriesContainer");
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+    const filtered = vaultData.entries.filter(item => {
+      if (!q) return true;
+      return (
+        (item.use || "").toLowerCase().includes(q) ||
+        (item.username || "").toLowerCase().includes(q) ||
+        (item.password || "").toLowerCase().includes(q) ||
+        (item.note || "").toLowerCase().includes(q)
+      );
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="card muted" style="text-align:center;">
+        ${vaultData.entries.length === 0 ? "Vault is empty. Tap + Add Entry to store your first item." : "No entries match your search."}
+      </div>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    filtered.forEach(item => {
+      const isRevealed = revealedTimers.has(item.id);
+      const card = document.createElement("div");
+      card.className = "entry-card";
+
+      const isUrl = /^https?:\/\//i.test(item.use || "");
+      const titleHtml = !item.use
+        ? `<span class="muted">(No Use / App Specified)</span>`
+        : isUrl
+          ? `<a href="${escapeHtml(item.use)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.use)}</a>`
+          : escapeHtml(item.use);
+
+      card.innerHTML = `
+        <div class="entry-header">
+          <div class="entry-title">${titleHtml}</div>
+          <div class="field-actions">
+            <button type="button" class="small" data-act="copy-group">Copy All</button>
+            <button type="button" class="small" data-act="edit">Edit</button>
+            <button type="button" class="small danger" data-act="delete">Del</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">Use</div>
+          <div class="field-val">${escapeHtml(item.use || "—")}</div>
+          <div class="field-actions">
+            <button type="button" class="small" data-act="copy-use" ${!item.use ? "disabled" : ""}>Copy</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">User</div>
+          <div class="field-val">${escapeHtml(item.username || "—")}</div>
+          <div class="field-actions">
+            <button type="button" class="small" data-act="copy-user" ${!item.username ? "disabled" : ""}>Copy</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">Pass</div>
+          <div class="field-val">
+            ${isRevealed ? escapeHtml(item.password || "") : (item.password ? "••••••••••••" : "—")}
+            ${isRevealed ? `<span class="timer-pill">15s auto-hide</span>` : ""}
+          </div>
+          <div class="field-actions">
+            <button type="button" class="small" data-act="toggle-pass" ${!item.password ? "disabled" : ""}>
+              ${isRevealed ? "Hide" : "Show"}
+            </button>
+            <button type="button" class="small" data-act="copy-pass" ${!item.password ? "disabled" : ""}>Copy</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">Note</div>
+          <div class="field-val">${escapeHtml(item.note || "—")}</div>
+          <div class="field-actions">
+            <button type="button" class="small" data-act="copy-note" ${!item.note ? "disabled" : ""}>Copy</button>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const act = btn.dataset.act;
+
+        if (act === "copy-use") copyText(item.use, "Use");
+        if (act === "copy-user") copyText(item.username, "Username");
+        if (act === "copy-pass") copyText(item.password, "Password");
+        if (act === "copy-note") copyText(item.note, "Note");
+        if (act === "copy-group") {
+          const bundle = [
+            item.use ? `Use: ${item.use}` : null,
+            item.username ? `User: ${item.username}` : null,
+            item.password ? `Pass: ${item.password}` : null,
+            item.note ? `Note: ${item.note}` : null
+          ].filter(Boolean).join("\n");
+          copyText(bundle, "entry group");
+        }
+        if (act === "toggle-pass") {
+          if (revealedTimers.has(item.id)) {
+            clearTimeout(revealedTimers.get(item.id));
+            revealedTimers.delete(item.id);
+          } else {
+            const tid = setTimeout(() => {
+              revealedTimers.delete(item.id);
+              renderEntries();
+            }, 15000);
+            revealedTimers.set(item.id, tid);
+          }
+          renderEntries();
+        }
+        if (act === "edit") {
+          clearAllRevealTimers(); renderEntries();
+          document.getElementById("editEntryId").value = item.id;
+          document.getElementById("entryFormTitle").textContent = "Edit Entry";
+          document.getElementById("fUse").value = item.use || "";
+          document.getElementById("fUser").value = item.username || "";
+          document.getElementById("fPass").value = item.password || "";
+          document.getElementById("fNote").value = item.note || "";
+          document.getElementById("entryFormCard").classList.remove("hidden");
+          document.getElementById("entryFormCard").scrollIntoView({ behavior: "smooth" });
+        }
+        if (act === "delete") {
+          if (!confirm(`Delete "${item.use || item.username || "this entry"}"?`)) return;
+          clearAllRevealTimers();
+          vaultData.entries = vaultData.entries.filter(x => x.id !== item.id);
+          setBusy(true);try{const ok=await persistVault(true);showToast(ok?"Deletion saved":"Deletion in memory — not saved");}finally{setBusy(false);renderEntries();}
+        }
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  /* =========================================================================
+     8. PASSWORD & PASSPHRASE GENERATOR
+     ========================================================================= */
+  let genMode = "password"; let generatedSecret="";
+
+  const WORDLIST = [
+    "anchor","apricot","arctic","atlas","autumn","badger","bamboo","beacon","birch","bison",
+    "blizzard","boulder","breeze","bronze","canyon","cedar","cinder","cipher","citadel","clover",
+    "cobalt","comet","compass","condor","copper","coral","cosmos","coyote","crater","crimson",
+    "crystal","cypress","dagger","delta","desert","dolphin","dragon","drizzle","eclipse","emerald",
+    "ember","falcon","fathom","ferry","fjord","flint","forest","fossil","foxglove","frost",
+    "galaxy","garnet","geyser","glacier","granite","griffin","harbor","harvest","hazel","hemlock",
+    "horizon","hurricane","igloo","indigo","island","ivory","jackal","jasper","juniper","kestrel",
+    "kingdom","lagoon","lantern","laurel","leopard","lichen","lightning","lotus","lynx","magnet",
+    "mammoth","maple","marble","meadow","mercury","meteor","mirage","monarch","monsoon","mountain",
+    "narwhal","nebula","nectar","nomad","north","obsidian","ocean","octopus","olive","onyx",
+    "opal","orchid","osprey","otter","outpost","panther","pebble","pelican","pendulum","peregrine",
+    "phoenix","pinecone","pioneer","planet","platinum","plover","polar","prairie","prism","quartz",
+    "quasar","quiver","raven","redwood","reef","ridge","river","robin","rocket","saffron",
+    "salmon","sandstone","sapphire","saturn","scarlet","schooner","sequoia","shadow","shale","sierra",
+    "silver","skylark","solstice","sparrow","sphinx","spruce","starlight","storm","stratus","summit",
+    "sundial","sunset","sycamore","talon","tamarind","tempest","thistle","thunder","timber","topaz",
+    "torrent","trident","tundra","turbine","turquoise","twilight","typhoon","umber","unicorn","valley",
+    "vanguard","velvet","vermilion","vesper","viking","violet","volcano","vortex","walrus","warden",
+    "waterfall","whirlwind","wildfire","willow","winter","wolverine","zenith","zephyr","zircon","zodiac"
+  ];
+
+  function randInt(max) {
+    const arr = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    let val;
+    do {
+      crypto.getRandomValues(arr);
+      val = arr[0];
+    } while (val >= limit);
+    return val % max;
+  }
+
+  function pickChar(str) {
+    return str[randInt(str.length)];
+  }
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  document.querySelectorAll(".gen-mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      genMode = btn.dataset.genmode;
+      document.querySelectorAll(".gen-mode-btn").forEach(b => b.classList.toggle("primary", b === btn));
+      document.getElementById("genPasswordControls").classList.toggle("hidden", genMode !== "password");
+      document.getElementById("genPassphraseControls").classList.toggle("hidden", genMode !== "passphrase");
+      generateSecret();
+    });
+  });
+
+  document.getElementById("genLength").addEventListener("input", (e) => {
+    document.getElementById("genLengthVal").textContent = e.target.value;
+    generateSecret();
+  });
+
+  document.getElementById("phraseWords").addEventListener("input", (e) => {
+    document.getElementById("phraseWordsVal").textContent = e.target.value;
+    generateSecret();
+  });
+
+  [
+    "genMinNumbers", "genMinSymbols", "optUpper", "optLower", "optNumbers", "optSymbols",
+    "optNoAmbiguous", "optNoRepeat", "optStartLetter", "optPronounceable",
+    "optCustomSymbols", "optExcludeChars", "phraseSeparator", "phraseCapitalize",
+    "phraseAppendNumber", "phraseAppendSymbol"
+  ].forEach(id => {
+    document.getElementById(id).addEventListener("change", generateSecret);
+  });
+
+  function generateSecret() {
+    generatedSecret="";
+    document.getElementById("entropyLabel").textContent="Strength: —";document.getElementById("entropyFill").style.width="0%";
+    let result = "";
+    let entropyBits = 0;
+
+    if (genMode === "passphrase") {
+      const count = parseInt(document.getElementById("phraseWords").value, 10);
+      const sep = document.getElementById("phraseSeparator").value;
+      const cap = document.getElementById("phraseCapitalize").checked;
+      const addNum = document.getElementById("phraseAppendNumber").checked;
+      const addSym = document.getElementById("phraseAppendSymbol").checked;
+
+      const words = [];
+      for (let i = 0; i < count; i++) {
+        let w = WORDLIST[randInt(WORDLIST.length)];
+        if (cap) w = w[0].toUpperCase() + w.slice(1);
+        words.push(w);
+      }
+      result = words.join(sep);
+      entropyBits = count * Math.log2(WORDLIST.length);
+
+      if (addNum) {
+        result += randInt(100);
+        entropyBits += 6.6;
+      }
+      if (addSym) {
+        result += pickChar("!@#$%^&*+-=?");
+        entropyBits += 3.5;
+      }
+    } else {
+      const length = parseInt(document.getElementById("genLength").value, 10);
+      const useUpper = document.getElementById("optUpper").checked;
+      const useLower = document.getElementById("optLower").checked;
+      const useNums = document.getElementById("optNumbers").checked;
+      const useSyms = document.getElementById("optSymbols").checked;
+      const noAmbig = document.getElementById("optNoAmbiguous").checked;
+      const noRepeat = document.getElementById("optNoRepeat").checked;
+      const startLetter = document.getElementById("optStartLetter").checked;
+      const pronounceable = document.getElementById("optPronounceable").checked;
+      const customSyms = document.getElementById("optCustomSymbols").value || "!@#$%^&*";
+      const excludeSet = new Set(document.getElementById("optExcludeChars").value.split(""));
+      if (noAmbig) ["0", "O", "o", "1", "l", "I"].forEach(c => excludeSet.add(c));
+
+      const filterChars = (s) => [...new Set(s.split("").filter(c => !excludeSet.has(c)))].join("");
+
+      const upperPool = useUpper ? filterChars("ABCDEFGHIJKLMNOPQRSTUVWXYZ") : "";
+      const lowerPool = useLower ? filterChars("abcdefghijklmnopqrstuvwxyz") : "";
+      const numPool = useNums ? filterChars("0123456789") : "";
+      const symPool = useSyms ? filterChars(customSyms) : "";
+      const fullPool = [...new Set(upperPool + lowerPool + numPool + symPool)].join("");
+
+      if (!fullPool) {
+        document.getElementById("genResultText").textContent = "Enable at least one character set";
+        return;
+      }
+
+      if (pronounceable) {
+        const cons = filterChars("bcdfghjklmnpqrstvwxyz") || "bcdfghjklmnprstvwz";
+        const vows = filterChars("aeiou") || "aeiou";
+        const chars = [];
+        for (let i = 0; i < length; i++) {
+          let ch = i % 2 === 0 ? pickChar(cons) : pickChar(vows);
+          if (useUpper && (!useLower || randInt(3) === 0)) ch = ch.toUpperCase();
+          chars.push(ch);
+        }
+        if (useNums && numPool && length > 3) chars[chars.length - 1] = pickChar(numPool);
+        if (useSyms && symPool && length > 4) chars[chars.length - 2] = pickChar(symPool);
+        result = chars.join("");
+        entropyBits = length * 3.4;
+      } else {
+        const minNums = useNums && numPool ? Math.min(parseInt(document.getElementById("genMinNumbers").value, 10) || 0, length) : 0;
+        const minSyms = useSyms && symPool ? Math.min(parseInt(document.getElementById("genMinSymbols").value, 10) || 0, length - minNums) : 0;
+
+        const required = [];
+        for (let i = 0; i < minNums; i++) required.push(pickChar(numPool));
+        for (let i = 0; i < minSyms; i++) required.push(pickChar(symPool));
+        if (useUpper && upperPool && required.length < length) required.push(pickChar(upperPool));
+        if (useLower && lowerPool && required.length < length) required.push(pickChar(lowerPool));
+
+        while (required.length < length) {
+          required.push(pickChar(fullPool));
+        }
+
+        shuffleArray(required);
+
+        const letterPool = upperPool + lowerPool;
+        if (startLetter && letterPool && !letterPool.includes(required[0])) {
+          required[0] = pickChar(letterPool);
+        }
+
+        if (noRepeat && fullPool.length > 1) {
+          for (let i = 1; i < required.length; i++) {
+            let guard = 0;
+            while (required[i] === required[i - 1] && guard++ < 25) {
+              required[i] = pickChar(fullPool);
+            }
+          }
+        }
+
+        result = required.join("");
+        entropyBits = length * Math.log2(fullPool.length);
+      }
+    }
+
+    if(genMode==="password"){
+      const get=id=>document.getElementById(id), checked=id=>get(id).checked;
+      const excluded=new Set(get("optExcludeChars").value.split(""));if(checked("optNoAmbiguous"))for(const c of "0Oo1lI")excluded.add(c);
+      const syms=get("optCustomSymbols").value||"!@#$%^&*";
+      const allowed=(checked("optUpper")?"ABCDEFGHIJKLMNOPQRSTUVWXYZ":"")+(checked("optLower")?"abcdefghijklmnopqrstuvwxyz":"")+(checked("optNumbers")?"0123456789":"")+(checked("optSymbols")?syms:"");
+      const count=(pool)=>[...result].filter(c=>pool.includes(c)).length;
+      const valid=result.length===Number(get("genLength").value)&&[...result].every(c=>allowed.includes(c)&&!excluded.has(c))&&(!checked("optNumbers")||count("0123456789")>=Number(get("genMinNumbers").value))&&(!checked("optSymbols")||count(syms)>=Number(get("genMinSymbols").value))&&(!checked("optStartLetter")||/^[A-Za-z]/.test(result))&&(!checked("optNoRepeat")||!/(.)\1/.test(result));
+      if(!valid){get("genResultText").textContent="Rules not satisfied — retry or adjust settings";return;}
+    }
+    generatedSecret=result; document.getElementById("genResultText").textContent = result;
+    updateEntropyMeter(Math.round(entropyBits));
+  }
+
+  function updateEntropyMeter(bits) {
+    const fill = document.getElementById("entropyFill");
+    const label = document.getElementById("entropyLabel");
+    const pct = Math.min(100, Math.round((bits / 128) * 100));
+    fill.style.width = `${pct}%`;
+
+    let tier = "Weak";
+    let color = "#ef4444";
+    if (bits >= 100) { tier = "Very Strong"; color = "#22c55e"; }
+    else if (bits >= 72) { tier = "Strong"; color = "#38bdf8"; }
+    else if (bits >= 50) { tier = "Moderate"; color = "#f59e0b"; }
+
+    fill.style.background = color;
+    label.textContent = `Approximate upper-bound estimate: ${bits} bits (not a security guarantee)`;
+  }
+
+  document.getElementById("btnGenRefresh").addEventListener("click", generateSecret);
+  document.getElementById("btnGenCopy").addEventListener("click", () => {
+    const val = generatedSecret;
+    if (val && val !== "Click Generate") copyText(val, "generated secret");
+  });
+
+  // Scroll helper buttons for generator
+  ["btnToggleGeneratorFromLock", "btnToggleGeneratorFromVault"].forEach(id => {
+    document.getElementById(id).addEventListener("click", () => {
+      document.getElementById("generatorCard").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  /* =========================================================================
+     9. INITIALIZE APP
+     ========================================================================= */
+  if(!["alphanumeric","integer","pattern","colours"].includes(activeMode))activeMode="alphanumeric";
+  for(const event of ["pointerdown","keydown","input"]) document.addEventListener(event,()=>{lastActivity=Date.now()},{passive:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now(); clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true);});
+  setInterval(()=>{if(vaultData && (Date.now()-lastActivity>180000 || (document.hidden && hiddenAt && Date.now()-hiddenAt>30000)))lockVault(true);},1000);
+  window.addEventListener("beforeunload",e=>{if(dirty||memoryOnly){e.preventDefault();e.returnValue="";}});
+  setUnlockMode(activeMode);
+  drawPatternCanvas();
+  generateSecret();
+  setBusy(true); detectAvailableVaultSources().finally(()=>setBusy(false));
+})();
+</script>
+</body>
+</html>
