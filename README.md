@@ -1,4 +1,4 @@
-# BestStore v0.04 — development preview
+# BestStore v0.05 — development preview
 Use dummy data only; not independently audited. Open BestStore.html locally. Android may need `node LaunchBestStore.mjs` and the displayed loopback address. No npm dependencies; Node 22+.
 
 ## New format and master changes
@@ -9,12 +9,13 @@ Change master / upgrade vault creates a new random data key and a separately enc
 ## Storage
 Link a new empty .enc file to save automatically where browser permission allows. Fallback imports are memory-only until linked or exported. Browser cache is read-only. Download requests are not proof of a saved file. Unsaved snapshots survive lock in RAM only, not browser closure. Linked files are checked for changes and reread/decrypted after writing; this is not atomic cross-device locking. Avoid simultaneous editing. Cloud-synced folders are optional, independent backups remain necessary.
 
+## Session convenience (v2 only)
+After full unlock, enter the current master in Session convenience unlock, select a method, then enter the new convenience secret twice using the existing controls. Configure as many of the four as desired. Use dummy secrets for testing. Quick lock removes entries from the UI and encrypts the current snapshot in memory, retaining a non-extractable data key and ephemeral HMAC verifier key. This is a UI/session barrier, not equivalent to full cryptographic locking. No quick credentials or verifiers are written to the vault, browser storage or backups. Full lock, reload, master change, five failed quick attempts across all methods, five minutes quick-locked, or 30 minutes from full unlock removes access to the session key. Browser suspension can delay timers; resume checks enforce expiry. Idle quick-lock after 60 seconds if configured; otherwise full lock after 3 minutes. Backgrounded unlocked vault full-locks after 30 seconds. Setup is cancelled by full lock on background or idle expiry. Configure methods again after full unlock. A failed snapshot encryption can prevent locking to avoid losing unsaved data; explicitly save or export immediately if warned. Clipboard clearing is not provided. No protection against malicious browser code or memory inspection.
+
 ## One-command verification
-Run `node TestLab.mjs` in the extracted folder; it writes BestStore-TestResults.json. No personal vault needed. 46 core tests exercise extracted production code, not browser UI. Direct browser navigation in the build environment was blocked by administrator policy.
+Run `node TestLab.mjs` in the extracted folder. It writes BestStore-TestResults.json. Core tests use extracted production functions; browser and physical device behaviour remain separately unverified.
 
 ### One guided workflow (dummy data)
-1. Open v0.04, create a vault using direct generator transfer (record dummy master), add one dummy entry, export the .enc, lock and reopen it.
-2. Select Change master / upgrade vault, enter current master and a different dummy master twice. Download the new encrypted copy. Lock, import the new file, try old master (must fail), then new master (must work and retain entry). Original file must still open with old master. Optionally repeat using a disposable v1 file from v0.03 to verify migration.
-3. Return TestLab JSON and pass/fail for this workflow on each device; report errors, never secrets.
+Create or open a disposable v2 vault, add a dummy entry and save/export. Configure each of the four methods using the master and repeat each secret. Quick lock and reopen once with each method. Quick lock again and enter five wrong secrets across methods; only the full master should now work. Reopen with master and confirm the entry remains and convenience methods are no longer configured. Return JSON and pass/fail on desktop and Android. Do not send secrets.
 
-Clipboard permission errors now remain visible instead of relying on transient toast. No clipboard auto-clear yet. Four quick-unlock methods, recovery key, backup rotation, multi-vault storage and browser automation remain pending. Do not replace a trusted password manager yet.
+Recovery keys, multi-vault storage, backup rotation and full browser regression tests remain pending. Do not replace a trusted password manager yet.

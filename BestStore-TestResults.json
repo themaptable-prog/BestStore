@@ -1,10 +1,10 @@
 {
-  "version": "0.04",
-  "suite": "0.04",
-  "build": "6e2f920fe6eb69f3d86d21b13024996cf1de4fef1a1240d7685b792c127c5d18",
-  "time": "2026-11-29T15:49:37.009Z",
+  "version": "0.05",
+  "suite": "0.05",
+  "build": "e43eb194314064de45f9989e9c90e127f530a51de65db3ef686a9e89508a5d0a",
+  "time": "2026-11-29T16:03:10.389Z",
   "runtime": "v22.16.0",
-  "passed": 46,
+  "passed": 57,
   "failed": 0,
   "tests": [
     {
@@ -189,6 +189,50 @@
     },
     {
       "id": "V2-header",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-key",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-alphanumeric",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-integer",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-pattern",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-colours",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-domain",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-missing",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-expiry",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-invalid",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-isolation",
+      "status": "pass"
+    },
+    {
+      "id": "QUICK-fresh-key",
       "status": "pass"
     }
   ],

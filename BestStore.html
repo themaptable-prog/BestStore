@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-382+xK73g5rdblFWLbJiQy2StcHsNu2/OI3fMEFVGMI='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0T9JUwtxZnNxQfapOjaRR6+SyWTI4q3d0Driw6GK8DY='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BestStore v0.04 — Development Preview</title>
+<title>BestStore v0.05 — Development Preview</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -475,7 +475,7 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon">BS</div>
-      <span>BestStore v0.04 · Preview</span>
+      <span>BestStore v0.05 · Preview</span>
     </div>
     <span id="envBadge" class="env-badge">DETECTING...</span>
   </div>
@@ -492,6 +492,7 @@
   <section id="lockView">
 
     <!-- Quick Detected File Banner -->
+    <div class="card hidden" id="quickInfo"><h3 id="quickHeading">Session convenience</h3><p id="quickMessage" aria-live="polite"></p><button id="btnQuickCancel">Cancel setup</button> <button id="btnQuickFull" class="danger">Full lock</button></div>
     <div class="card" id="quickSourceCard">
       <div class="row" style="justify-content: space-between;">
         <div>
@@ -562,7 +563,7 @@
 
       <!-- Confirm secret when creating a new vault -->
       <div id="createOptions" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
-        <label for="vaultNameInput">Vault Label (stored in metadata)</label>
+        <label for="vaultNameInput">Vault Label (encrypted)</label>
         <input type="text" id="vaultNameInput" value="BestStore Vault" style="margin-bottom: 10px;" />
         <label for="confirmSecret">Confirm master passphrase</label><div class="row"><input type="password" id="confirmSecret" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="min-width:0;flex:1"><button type="button" id="toggleConfirmPeek" class="small">Show</button></div><p id="masterStatus" class="muted" aria-live="polite"></p><div class="muted" style="margin-bottom: 8px;">
           Tip: Enter your chosen key above, then click <strong>Initialize &amp; Save New Vault</strong>. Your vault is encrypted locally using PBKDF2-SHA256 (600,000 iterations for new saves) + AES-256-GCM.
@@ -586,7 +587,7 @@
         <input type="search" id="searchInput" class="search-box" placeholder="Search use, URL, username, notes..." />
         <button type="button" id="btnAddEntry" class="primary">+ Add Entry</button>
         <button type="button" id="btnSaveNow" class="success">Save Vault</button>
-        <button type="button" id="btnLockVault" class="danger">Lock</button>
+        <button type="button" id="btnQuickLock">Quick lock</button><button type="button" id="btnLockVault" class="danger">Full lock</button>
       </div>
 
       <div class="row" style="justify-content: space-between;">
@@ -600,6 +601,7 @@
       </div>
     </div>
 
+    <div class="card" id="quickConfig"><h3>Session convenience unlock</h3><p class="muted">Optional. The data key stays in browser memory during quick lock. Methods expire on full lock, reload, or after 5 minutes quick-locked. Never written to disk. Configure each method using your master passphrase.</p><p id="quickConfigured"></p><label for="quickMaster">Current master passphrase</label><input id="quickMaster" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><label for="quickMode">Method to add or replace</label><select id="quickMode"><option value="alphanumeric">Password</option><option value="integer">PIN</option><option value="pattern">9-dot swipe</option><option value="colours">9-colour sequence</option></select><div class="row" style="margin-top:10px"><button id="btnQuickSetup">Configure method</button><button id="btnQuickClear">Disable all methods</button></div></div>
     <div class="card hidden" id="changeMasterCard">
       <h3>Change master passphrase / upgrade vault</h3><p class="muted">Creates a new encrypted copy with a new random key. The original disk file and backups are not changed. Save and verify the new copy before discarding anything. For legacy PIN, swipe or colour vaults, first unlock normally; migration uses that authenticated session.</p>
       <label for="currentMaster">Current master passphrase (v2 only)</label><input type="password" id="currentMaster" autocomplete="off" spellcheck="false">
@@ -784,6 +786,7 @@
   let loadedRawEnvelope = null; // Parsed JSON envelope ready to unlock
   let loadedSourceLabel = "OPFS Private Cache";
   let activeSession = null; // v2 non-extractable data key; legacy secret only for v1
+  let quickMethods = new Map(), quickHmac = null, quickState = "normal", quickFirst = null, quickDeadline = 0, quickFailures = 0, quickMode = null, sessionDeadline = 0;
   let vaultData = null; // { name, createdAt, updatedAt, entries: [] }
   let revealedTimers = new Map(); // entryId -> timeoutId
   let patternSequence = [];
@@ -1044,11 +1047,19 @@
     try{return {session,data:await readSession(h,session)};}catch(e){session.legacy?.fill(0);throw e;}
   }
 
+  // Session-only convenience policy. No verifier or key is serialized.
+  const QUICK_WINDOW=300000, SESSION_WINDOW=1800000, QUICK_MAX_FAILURES=5;
+  function quickExpired(now,deadline,failures){return !deadline || now>=deadline || failures>=QUICK_MAX_FAILURES;}
+  async function makeQuickHmac(){return crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign","verify"]);}
+  async function quickTag(key,bytes){return new Uint8Array(await crypto.subtle.sign("HMAC",key,bytes));}
+  async function quickMatch(key,tag,bytes){return !!tag && crypto.subtle.verify("HMAC",key,tag,bytes);}
+  function quickAllowed(mode,bytes){if(!["alphanumeric","integer","pattern","colours"].includes(mode))throw new Error("Unsupported method");if(bytes.length>4096)throw new Error("Convenience secret too long");}
+
   /* =========================================================================
      5. FOUR UNLOCK INPUT MODES
      ========================================================================= */
   function setUnlockMode(mode) {
-    if((isCreateMode || loadedRawEnvelope?.format==="BestStore-v2") && mode !== "alphanumeric") return;
+    if(quickState==="setup" && mode!==quickMode)return; if(quickState==="locked" && !quickMethods.has(mode))return; if(quickState==="normal" && (isCreateMode || loadedRawEnvelope?.format==="BestStore-v2") && mode !== "alphanumeric") return;
     activeMode = mode;
     document.querySelectorAll(".mode-tab").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -1272,6 +1283,7 @@
      6. UNLOCK, CREATE, SAVE, BACKUP & ACCESSIBLE EXPORT
      ========================================================================= */
   function setCreateMode(create) {
+    document.querySelector('label[for="alphaSecret"]').textContent="Master Passphrase / Password";
     isCreateMode = create; refreshMasterStatus();
     if(create || loadedRawEnvelope?.format==="BestStore-v2") setUnlockMode("alphanumeric");
     document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",(create || loadedRawEnvelope?.format==="BestStore-v2") && b.dataset.mode!=="alphanumeric"));
@@ -1333,6 +1345,7 @@
   });
 
   document.getElementById("btnAuthSubmit").addEventListener("click", async () => {
+    if(quickState!=="normal"){await quickSubmit();return;}
     if(environment!=="ready"){showToast(envHelp.textContent);return;} if(busy)return; if(document.hidden)return; setBusy(true); let secretBytes; const creating=isCreateMode;
     try {
       if(creating) validateNewMaster(activeMode,document.getElementById("alphaSecret").value,document.getElementById("confirmSecret").value);
@@ -1344,11 +1357,11 @@
         if(!loadedRawEnvelope)throw new Error("No vault file loaded");
         const opened=await unlockSession(loadedRawEnvelope,secretBytes); vaultData=opened.data; activeSession=opened.session; dirty=memoryOnly;
       }
-      clearAuthInputs(); enterUnlockedView(); lastActivity=Date.now();
+      clearAuthInputs(); sessionDeadline=Date.now()+SESSION_WINDOW; enterUnlockedView(); lastActivity=Date.now();
       if(creating)showToast("New vault in memory — link a file or download a backup.");
       else showToast("Vault unlocked.");
     }catch(err){if(secretBytes)secretBytes.fill(0); if(!activeSession)vaultData=null;if(!creating)clearAuthInputs();showToast(err.message||"Unlock failed");}
-    finally{secretBytes?.fill(0);setBusy(false);renderIfUnlocked();}
+    finally{secretBytes?.fill(0);setBusy(false);renderIfUnlocked();if(vaultData)updateQuickConfig();}
   });
   function renderIfUnlocked(){if(vaultData)renderEntries();}
   function persistVault(silent=false){
@@ -1374,19 +1387,31 @@
   }
   
 
+  function clearQuickSecrets(){document.getElementById("generatorCard").classList.remove("hidden");for(const tag of quickMethods.values())tag.fill(0);quickMethods.clear();quickFirst?.fill(0);quickFirst=null;quickHmac=null;quickState="normal";quickDeadline=0;quickFailures=0;quickMode=null;document.getElementById("quickMaster").value="";document.getElementById("quickInfo").classList.add("hidden");document.getElementById("quickSourceCard").classList.remove("hidden");}
+  function updateQuickConfig(){document.getElementById("quickConfigured").textContent=quickMethods.size?"Enabled this session: "+[...quickMethods.keys()].join(", "):"No convenience methods configured.";document.getElementById("btnQuickLock").disabled=!quickMethods.size;document.getElementById("quickConfig").classList.toggle("hidden",!activeSession?.key);}
+  function showQuickView(mode){document.querySelector('label[for="alphaSecret"]').textContent="Convenience password";document.getElementById("generatorCard").classList.add("hidden");clearAuthInputs();isCreateMode=false;document.getElementById("vaultView").classList.add("hidden");document.getElementById("lockView").classList.remove("hidden");document.getElementById("quickSourceCard").classList.add("hidden");document.getElementById("quickInfo").classList.remove("hidden");document.getElementById("createOptions").classList.add("hidden");document.getElementById("btnUseMaster").classList.add("hidden");document.getElementById("btnQuickCancel").classList.toggle("hidden",quickState!=="setup");document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",quickState==="setup"?b.dataset.mode!==mode:!quickMethods.has(b.dataset.mode)));setUnlockMode(mode);document.getElementById("authTitle").textContent=quickState==="setup"?"Configure convenience secret":"Quick locked — session key in memory";document.getElementById("btnAuthSubmit").textContent=quickState==="setup"?"Confirm selection":"Quick unlock";}
+  function leaveQuickView(){document.getElementById("generatorCard").classList.remove("hidden");quickState="normal";quickFirst?.fill(0);quickFirst=null;quickMode=null;document.getElementById("quickInfo").classList.add("hidden");document.getElementById("quickSourceCard").classList.remove("hidden");clearAuthInputs();setCreateMode(false);enterUnlockedView();}
+  document.getElementById("btnQuickSetup").addEventListener("click",async()=>{if(busy||!vaultData||!activeSession?.key||document.hidden)return;setBusy(true);let secret;try{secret=enc.encode("mode:alpha|"+document.getElementById("quickMaster").value);document.getElementById("quickMaster").value="";await openSession({...activeSession.header,iv:bufToBase64(new Uint8Array(12)),ciphertext:bufToBase64(new Uint8Array(16))},secret);if(document.hidden||Date.now()>=sessionDeadline)throw new Error("Session expired or backgrounded");quickHmac??=await makeQuickHmac();quickMode=document.getElementById("quickMode").value;quickState="setup";clearEditor();clearMasterChange();clearAllRevealTimers();document.getElementById("entriesContainer").innerHTML="";showQuickView(quickMode);document.getElementById("quickHeading").textContent="Set "+quickMode;document.getElementById("quickMessage").textContent="Enter your convenience secret twice. This is not your portable master.";}catch(e){showToast("Setup failed: "+e.message);}finally{secret?.fill(0);setBusy(false);if(document.hidden&&quickState==="setup")await lockVault(true);}});
+  document.getElementById("btnQuickCancel").addEventListener("click",()=>{if(!busy&&quickState==="setup")leaveQuickView();});
+  document.getElementById("btnQuickClear").addEventListener("click",()=>{if(!busy){clearQuickSecrets();updateQuickConfig();showToast("Convenience methods disabled");}});
+  document.getElementById("btnQuickFull").addEventListener("click",()=>lockVault(true));
+  async function quickSubmit(){if(busy||document.hidden)return;if(quickState==="locked"&&quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures)){await lockVault(true);return;}setBusy(true);let bytes,full=false;try{bytes=extractCanonicalSecretBytes();quickAllowed(activeMode,bytes);if(quickState==="setup"){if(!quickFirst){quickFirst=await quickTag(quickHmac,bytes);clearAuthInputs();document.getElementById("quickMessage").textContent="Repeat the same secret to confirm.";}else if(await quickMatch(quickHmac,quickFirst,bytes)){if(document.hidden||Date.now()>=sessionDeadline){full=true;return;}quickMethods.get(activeMode)?.fill(0);quickMethods.set(activeMode,quickFirst.slice());leaveQuickView();showToast("Convenience method configured for this session");}else{quickFirst.fill(0);quickFirst=null;clearAuthInputs();document.getElementById("quickMessage").textContent="Selections did not match. Start again.";}}else if(quickState==="locked"){if(!await quickMatch(quickHmac,quickMethods.get(activeMode),bytes)){throw new Error("Incorrect convenience secret");}const opened=await readSession(loadedRawEnvelope,activeSession);if(document.hidden||quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures)){full=true;return;}vaultData=opened;dirty=memoryOnly;quickFailures=0;quickDeadline=0;lastActivity=Date.now();leaveQuickView();showToast("Session unlocked");}}catch(e){clearAuthInputs();if(quickState==="locked"){quickFailures++;full=quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures);document.getElementById("quickMessage").textContent=`Attempt failed. ${Math.max(0,QUICK_MAX_FAILURES-quickFailures)} attempts remaining across all methods.`;}else showToast(e.message);}finally{bytes?.fill(0);setBusy(false);if(full||(quickState==="setup"&&document.hidden))await lockVault(true);else if(vaultData&&quickState==="normal")updateQuickConfig();}}
+  async function quickLock(){if(busy||!vaultData||quickState!=="normal")return;if(!quickMethods.size||!activeSession?.key||Date.now()>=sessionDeadline){await lockVault(true);return;}setBusy(true);let failed=false;try{await saveQueue;const snapshot=await sealSession(vaultData,activeSession);if(JSON.stringify(snapshot).length>MAX_FILE)throw new Error("Vault too large");loadedRawEnvelope=snapshot;memoryOnly=memoryOnly||dirty;dirty=false;vaultData=null;clearEditor();clearMasterChange();clearAllRevealTimers();document.getElementById("quickMaster").value="";document.getElementById("entriesContainer").innerHTML="";document.getElementById("searchInput").value="";generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";quickState="locked";quickFailures=0;quickDeadline=Date.now()+QUICK_WINDOW;showQuickView(quickMethods.keys().next().value);document.getElementById("quickHeading").textContent="Temporary session lock";document.getElementById("quickMessage").textContent="Full lock after five minutes or five failed attempts. The portable vault still requires its master.";document.getElementById("vaultMeta").textContent=memoryOnly?"Quick locked — unsaved encrypted snapshot in RAM":"Quick locked — key retained in RAM";}catch(e){failed=true;showToast(e.message);}finally{setBusy(false);if(failed||Date.now()>=sessionDeadline)await lockVault(true);}}
+  document.getElementById("btnQuickLock").addEventListener("click",quickLock);
   function enterUnlockedView() {
     document.getElementById("lockView").classList.add("hidden");
     document.getElementById("vaultView").classList.remove("hidden");
     document.getElementById("vaultMeta").textContent = dirty ? "Unsaved changes — memory only" : `${vaultData.entries.length} items • Unlocked`;
-    renderEntries();
+    renderEntries(); updateQuickConfig();
   }
 
   async function lockVault(force=false) {
-    if(busy)return; setBusy(true); await saveQueue;
+    if(busy||!activeSession)return; setBusy(true); await saveQueue;
     
-    if(dirty){try{loadedRawEnvelope=await sealSession(vaultData,activeSession);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);return;}} dirty=false;
+    if(dirty){try{loadedRawEnvelope=await sealSession(vaultData,activeSession);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);showToast("Cannot secure unsaved data. Save or export before locking; vault is still unlocked.");return;}} dirty=false;
     clearEditor(); clearMasterChange(); clearAuthInputs(); document.getElementById("genResultText").textContent="Click Generate"; generatedSecret="";
     activeSession?.legacy?.fill(0);
+    clearQuickSecrets(); sessionDeadline=0;
     clearAllRevealTimers();
     activeSession = null;
     vaultData = null;
@@ -1416,11 +1441,11 @@
       newSecret=enc.encode("mode:alpha|"+next);const replacement=await newSession(newSecret);const envelope=await sealSession(vaultData,replacement);
       if(JSON.stringify(envelope).length>MAX_FILE)throw new Error("Vault too large");
       const verified=await unlockSession(envelope,newSecret);if(JSON.stringify(verified.data)!==JSON.stringify(vaultData))throw new Error("Verification failed");
-      activeSession.legacy?.fill(0);activeSession=replacement;detach();loadedRawEnvelope=envelope;dirty=true;memoryOnly=true;
+      clearQuickSecrets();activeSession.legacy?.fill(0);activeSession=replacement;sessionDeadline=Date.now()+SESSION_WINDOW;detach();loadedRawEnvelope=envelope;dirty=true;memoryOnly=true;
       document.getElementById("storageStatus").textContent="New encrypted copy — original file untouched";
       document.getElementById("vaultMeta").textContent="Unsaved changes — save new encrypted copy";
-      clearMasterChange();showToast("New master verified. Download a backup or link a NEW file now.");
-    }catch(e){showToast("Master change failed: "+e.message);}finally{oldSecret?.fill(0);newSecret?.fill(0);setBusy(false);renderIfUnlocked();}
+      clearMasterChange();updateQuickConfig();showToast("New master verified. Download a backup or link a NEW file now.");
+    }catch(e){showToast("Master change failed: "+e.message);}finally{oldSecret?.fill(0);newSecret?.fill(0);setBusy(false);renderIfUnlocked();if(vaultData)updateQuickConfig();}
   });
 
   // Link / Create Disk File (File System Access API where supported)
@@ -1936,9 +1961,10 @@
      9. INITIALIZE APP
      ========================================================================= */
   if(!["alphanumeric","integer","pattern","colours"].includes(activeMode))activeMode="alphanumeric";
-  for(const event of ["pointerdown","keydown","input"]) document.addEventListener(event,()=>{lastActivity=Date.now()},{passive:true});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearMasterChange();hiddenAt=Date.now(); maskMasterInputs(); if(!keepCreationDraft(isCreateMode,!!vaultData,0))clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else {if(hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true); hiddenAt=0;}});
-  setInterval(()=>{if(document.hidden && hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && (Date.now()-lastActivity>180000 || (document.hidden && hiddenAt && Date.now()-hiddenAt>30000)))lockVault(true);},1000);
+  function enforceSession(){if(busy)return;const now=Date.now();if(activeSession && (now>=sessionDeadline || (quickState==="locked" && quickExpired(now,quickDeadline,quickFailures)))){lockVault(true);return;}if(quickState==="setup"&&(document.hidden||now-lastActivity>=60000)){lockVault(true);return;}if(vaultData&&quickState==="normal"){if(document.hidden&&hiddenAt&&now-hiddenAt>=30000){lockVault(true);return;}if(now-lastActivity>=(quickMethods.size?60000:180000)){if(quickMethods.size&&!document.hidden)quickLock();else lockVault(true);}}}
+  for(const event of ["pointerdown","keydown","input"])document.addEventListener(event,()=>{enforceSession();if(!busy)lastActivity=Date.now()},{capture:true,passive:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearMasterChange();document.getElementById("quickMaster").value="";hiddenAt=Date.now();maskMasterInputs();if(!keepCreationDraft(isCreateMode,!!vaultData,0))clearAuthInputs();document.getElementById("searchInput").value="";generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";if(quickState==="setup")lockVault(true);}else{if(hiddenAt&&!keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs();if(activeSession&&hiddenAt&&Date.now()-hiddenAt>=30000&&quickState!=="locked")lockVault(true);hiddenAt=0;enforceSession();}});
+  setInterval(()=>{if(document.hidden&&hiddenAt&&!keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs();enforceSession();},1000);
   window.addEventListener("beforeunload",e=>{if(dirty||memoryOnly){e.preventDefault();e.returnValue="";}});
   setUnlockMode(activeMode);
   drawPatternCanvas();
