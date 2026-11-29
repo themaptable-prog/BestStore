@@ -1,10 +1,10 @@
 {
-  "version": "0.05",
-  "suite": "0.05",
-  "build": "e43eb194314064de45f9989e9c90e127f530a51de65db3ef686a9e89508a5d0a",
-  "time": "2026-11-29T16:03:10.389Z",
+  "version": "0.06",
+  "suite": "0.06",
+  "build": "77cc9e7f2fa792d96d7f8cd24721e8f0d5b209cafd02bd47aefd6d143cd3691e",
+  "time": "2026-11-29T16:15:24.574Z",
   "runtime": "v22.16.0",
-  "passed": 57,
+  "passed": 70,
   "failed": 0,
   "tests": [
     {
@@ -233,6 +233,58 @@
     },
     {
       "id": "QUICK-fresh-key",
+      "status": "pass"
+    },
+    {
+      "id": "REC-create",
+      "status": "pass"
+    },
+    {
+      "id": "REC-wrong",
+      "status": "pass"
+    },
+    {
+      "id": "REC-format",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-recoveryIv",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-recoveryWrapped",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-ciphertext",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-wrappedKey",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-salt",
+      "status": "pass"
+    },
+    {
+      "id": "REC-tamper-vaultId",
+      "status": "pass"
+    },
+    {
+      "id": "REC-save",
+      "status": "pass"
+    },
+    {
+      "id": "REC-reset",
+      "status": "pass"
+    },
+    {
+      "id": "LIB-isolation",
+      "status": "pass"
+    },
+    {
+      "id": "LIB-overwrite-guard",
       "status": "pass"
     }
   ],

@@ -1,3 +1,10 @@
+# BestStore v0.06
+- Optional random 256-bit emergency recovery key and authenticated BestStore-v3 envelope; v1/v2 readers retained.
+- Separate-copy enrolment and recovery-authorised master reset, without overwriting the source.
+- Multiple encrypted session snapshots and opt-in IndexedDB snapshot storage; no retained file handles.
+- Thirteen new core tests (70 total); browser workflow remains pending.
+- Full backup rotation, persistent device convenience unlock and sync are not yet implemented.
+
 # v0.05
 - Optional four-method session-only convenience unlock for v2 vaults.
 - Master reauthentication and double entry for enrollment.
