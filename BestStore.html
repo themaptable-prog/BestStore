@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S78RLTF2HRZjpiUYXfBkBF9w1VPSWL6piNY4dYDFWpw='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-382+xK73g5rdblFWLbJiQy2StcHsNu2/OI3fMEFVGMI='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BestStore v0.03 — Development Preview</title>
+<title>BestStore v0.04 — Development Preview</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -475,7 +475,7 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon">BS</div>
-      <span>BestStore v0.03 · Preview</span>
+      <span>BestStore v0.04 · Preview</span>
     </div>
     <span id="envBadge" class="env-badge">DETECTING...</span>
   </div>
@@ -592,6 +592,7 @@
       <div class="row" style="justify-content: space-between;">
         <div class="row">
           <button type="button" id="btnExportDatedBackup" class="small">Download Dated Backup (.enc)</button>
+          <button type="button" id="btnChangeMaster" class="small">Change master / upgrade vault</button>
           <button type="button" id="btnExportAccessible" class="small">Accessible Export (.html)</button>
           <button type="button" id="btnSetDiskFile" class="small">Link Disk File</button>
         </div>
@@ -599,6 +600,13 @@
       </div>
     </div>
 
+    <div class="card hidden" id="changeMasterCard">
+      <h3>Change master passphrase / upgrade vault</h3><p class="muted">Creates a new encrypted copy with a new random key. The original disk file and backups are not changed. Save and verify the new copy before discarding anything. For legacy PIN, swipe or colour vaults, first unlock normally; migration uses that authenticated session.</p>
+      <label for="currentMaster">Current master passphrase (v2 only)</label><input type="password" id="currentMaster" autocomplete="off" spellcheck="false">
+      <label for="nextMaster">New master passphrase</label><input type="password" id="nextMaster" autocomplete="off" spellcheck="false">
+      <label for="nextConfirm">Confirm new master passphrase</label><input type="password" id="nextConfirm" autocomplete="off" spellcheck="false">
+      <div class="row"><button id="btnApplyMaster" class="primary">Create upgraded copy</button><button id="btnCancelMaster">Cancel</button></div>
+    </div>
     <!-- Add / Edit Entry Form -->
     <div class="card hidden" id="entryFormCard">
       <h3 id="entryFormTitle">New Entry</h3>
@@ -724,6 +732,7 @@
 
 </main>
 
+<div id="clipboardStatus" class="muted" role="status" style="max-width:920px;margin:8px auto;padding:0 16px"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -774,7 +783,7 @@
   let cachedFileHandle = null; // FileSystemFileHandle (when supported)
   let loadedRawEnvelope = null; // Parsed JSON envelope ready to unlock
   let loadedSourceLabel = "OPFS Private Cache";
-  let activeKeyBytes = null; // Uint8Array canonical secret kept in RAM while unlocked
+  let activeSession = null; // v2 non-extractable data key; legacy secret only for v1
   let vaultData = null; // { name, createdAt, updatedAt, entries: [] }
   let revealedTimers = new Map(); // entryId -> timeoutId
   let patternSequence = [];
@@ -909,10 +918,11 @@
   }
 
   function validateEnvelope(obj) {
-    if (!obj || obj.format !== "BestStore-v1" || obj.kdf !== "PBKDF2-SHA256" || obj.cipher !== "AES-256-GCM") throw new Error("Unsupported vault format");
+    if (!obj || !["BestStore-v1","BestStore-v2"].includes(obj.format) || obj.kdf !== "PBKDF2-SHA256" || obj.cipher !== "AES-256-GCM") throw new Error("Unsupported vault format");
     const n = obj.iterations ?? LEGACY_ITERATIONS;
     if (!Number.isInteger(n) || n < LEGACY_ITERATIONS || n > 2000000) throw new Error("Invalid KDF iterations");
-    for (const [k,min,max] of [["salt",16,16],["iv",12,12],["ciphertext",16,MAX_FILE]]) {
+    if(obj.format==="BestStore-v2" && n< KDF_ITERATIONS) throw new Error("Invalid v2 KDF iterations");
+    for (const [k,min,max] of [["salt",16,16],["iv",12,12],["ciphertext",16,MAX_FILE],...(obj.format==="BestStore-v2"?[["wrapIv",12,12],["wrappedKey",48,48]]:[])]) {
       const v=obj[k]; if(typeof v!=="string" || v.length>MAX_FILE*2 || !/^[A-Za-z0-9+/]+={0,2}$/.test(v) || v.length%4) throw new Error("Invalid "+k);
       const size=atob(v).length; if(size<min || size>max) throw new Error("Invalid "+k+" length");
     }
@@ -922,6 +932,7 @@
     const ids=new Set(); for(const e of d.entries){if(!e || typeof e.id!=="string" || ids.has(e.id)) throw new Error("Invalid entry ID"); ids.add(e.id); for(const k of ["use","username","password","note"]) if(typeof e[k]!=="string" || e[k].length>100000) throw new Error("Invalid entry field");} return d;
   }
   async function readEnvelope(file){if(file.size>MAX_FILE) throw new Error("File too large"); const text=await file.text(); const parsed=JSON.parse(text); validateEnvelope(parsed); return {parsed,text};}
+  function clearMasterChange(){for(const id of ["currentMaster","nextMaster","nextConfirm"])document.getElementById(id).value="";document.getElementById("changeMasterCard").classList.add("hidden");}
   function clearEditor(){for(const id of ["editEntryId","fUse","fUser","fPass","fNote"]) document.getElementById(id).value=""; document.getElementById("entryFormCard").classList.add("hidden");}
   function detach(){cachedFileHandle=null; linkedBaseline=null; memoryOnly=false;}
   function setBusy(v){busy=v; for(const el of document.querySelectorAll("button,input,textarea,select")){if(v){el.dataset.wasDisabled=String(el.disabled);el.disabled=true;}else if(el.dataset.wasDisabled!==undefined){el.disabled=el.dataset.wasDisabled==="true";delete el.dataset.wasDisabled;}}}
@@ -990,6 +1001,7 @@
 
   async function decryptVault(envelope, secretBytes) {
     validateEnvelope(envelope);
+    if(envelope.format!=="BestStore-v1") throw new Error("Expected legacy vault");
     const salt = base64ToBuf(envelope.salt);
     const iv = base64ToBuf(envelope.iv);
     const ciphertext = base64ToBuf(envelope.ciphertext);
@@ -998,11 +1010,45 @@
     return validateData(JSON.parse(dec.decode(plainBuf)));
   }
 
+  // V2: a random data key, wrapped by the password-derived key. No password retained.
+  function v2WrapAAD(h){return enc.encode(JSON.stringify([h.format,h.kdf,h.cipher,h.iterations,h.salt,h.wrapIv,"wrap"]));}
+  function v2DataAAD(h){return enc.encode(JSON.stringify([h.format,h.kdf,h.cipher,h.iterations,h.salt,h.wrapIv,h.wrappedKey,"data"]));}
+  async function newSession(secret){
+    const raw=crypto.getRandomValues(new Uint8Array(32));
+    try{
+      const h={format:"BestStore-v2",kdf:"PBKDF2-SHA256",cipher:"AES-256-GCM",iterations:KDF_ITERATIONS,salt:bufToBase64(crypto.getRandomValues(new Uint8Array(16))),wrapIv:bufToBase64(crypto.getRandomValues(new Uint8Array(12)))};
+      const kek=await deriveAesKey(secret,base64ToBuf(h.salt),h.iterations);
+      h.wrappedKey=bufToBase64(await crypto.subtle.encrypt({name:"AES-GCM",iv:base64ToBuf(h.wrapIv),additionalData:v2WrapAAD(h)},kek,raw));
+      return {header:Object.freeze(h),key:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"])};
+    }finally{raw.fill(0);}
+  }
+  async function openSession(h,secret){
+    validateEnvelope(h); if(h.format!=="BestStore-v2")throw new Error("Expected v2 vault");
+    const kek=await deriveAesKey(secret,base64ToBuf(h.salt),h.iterations);
+    const raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBuf(h.wrapIv),additionalData:v2WrapAAD(h)},kek,base64ToBuf(h.wrappedKey)));
+    try{const {format,kdf,cipher,iterations,salt,wrapIv,wrappedKey}=h;return {header:Object.freeze({format,kdf,cipher,iterations,salt,wrapIv,wrappedKey}),key:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"])};}finally{raw.fill(0);}
+  }
+  async function sealSession(data,session){
+    if(!session.key)return encryptVault(data,session.legacy);
+    validateData(data);const iv=crypto.getRandomValues(new Uint8Array(12));const plain=enc.encode(JSON.stringify(data));
+    try{return {...session.header,iv:bufToBase64(iv),ciphertext:bufToBase64(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:v2DataAAD(session.header)},session.key,plain))};}finally{plain.fill(0);}
+  }
+  async function readSession(h,session){
+    if(!session.key)return decryptVault(h,session.legacy);
+    validateEnvelope(h);if(v2DataAAD(h).toString()!==v2DataAAD(session.header).toString())throw new Error("Vault header mismatch");
+    const plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBuf(h.iv),additionalData:v2DataAAD(h)},session.key,base64ToBuf(h.ciphertext)));
+    try{return validateData(JSON.parse(dec.decode(plain)));}finally{plain.fill(0);}
+  }
+  async function unlockSession(h,secret){
+    const session=h.format==="BestStore-v2"?await openSession(h,secret):{legacy:secret.slice()};
+    try{return {session,data:await readSession(h,session)};}catch(e){session.legacy?.fill(0);throw e;}
+  }
+
   /* =========================================================================
      5. FOUR UNLOCK INPUT MODES
      ========================================================================= */
   function setUnlockMode(mode) {
-    if(isCreateMode && mode !== "alphanumeric") return;
+    if((isCreateMode || loadedRawEnvelope?.format==="BestStore-v2") && mode !== "alphanumeric") return;
     activeMode = mode;
     document.querySelectorAll(".mode-tab").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -1227,8 +1273,8 @@
      ========================================================================= */
   function setCreateMode(create) {
     isCreateMode = create; refreshMasterStatus();
-    if(create) setUnlockMode("alphanumeric");
-    document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",create && b.dataset.mode!=="alphanumeric"));
+    if(create || loadedRawEnvelope?.format==="BestStore-v2") setUnlockMode("alphanumeric");
+    document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",(create || loadedRawEnvelope?.format==="BestStore-v2") && b.dataset.mode!=="alphanumeric"));
     document.getElementById("btnUseMaster").classList.toggle("hidden",!create);
     document.getElementById("authTitle").textContent = create ? "Create New Encrypted Vault" : "Unlock Vault";
     document.getElementById("createOptions").classList.toggle("hidden", !create);
@@ -1293,25 +1339,25 @@
       secretBytes=extractCanonicalSecretBytes();
       if(creating){
         detach(); vaultData={name:document.getElementById("vaultNameInput").value.trim()||"BestStore Vault",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),entries:[]};
-        activeKeyBytes=secretBytes; dirty=true;
+        activeSession=await newSession(secretBytes); dirty=true;
       }else{
         if(!loadedRawEnvelope)throw new Error("No vault file loaded");
-        vaultData=await decryptVault(loadedRawEnvelope,secretBytes); activeKeyBytes=secretBytes; dirty=memoryOnly;
+        const opened=await unlockSession(loadedRawEnvelope,secretBytes); vaultData=opened.data; activeSession=opened.session; dirty=memoryOnly;
       }
       clearAuthInputs(); enterUnlockedView(); lastActivity=Date.now();
       if(creating)showToast("New vault in memory — link a file or download a backup.");
       else showToast("Vault unlocked.");
-    }catch(err){if(secretBytes && secretBytes!==activeKeyBytes)secretBytes.fill(0);if(!creating)clearAuthInputs();showToast(err.message||"Unlock failed");}
-    finally{setBusy(false);renderIfUnlocked();}
+    }catch(err){if(secretBytes)secretBytes.fill(0); if(!activeSession)vaultData=null;if(!creating)clearAuthInputs();showToast(err.message||"Unlock failed");}
+    finally{secretBytes?.fill(0);setBusy(false);renderIfUnlocked();}
   });
   function renderIfUnlocked(){if(vaultData)renderEntries();}
   function persistVault(silent=false){
-    if(!vaultData||!activeKeyBytes)return Promise.resolve(false);
-    dirty=true; const snapshot=structuredClone(vaultData), key=activeKeyBytes, handle=cachedFileHandle;
+    if(!vaultData||!activeSession)return Promise.resolve(false);
+    dirty=true; const snapshot=structuredClone(vaultData), key=activeSession, handle=cachedFileHandle;
     snapshot.updatedAt=new Date().toISOString();
     const job=async()=>{
       try{
-        validateData(snapshot); const envelope=await encryptVault(snapshot,key); const text=JSON.stringify(envelope,null,2);
+        validateData(snapshot); const envelope=await sealSession(snapshot,key); const text=JSON.stringify(envelope,null,2);
         if(text.length>MAX_FILE)throw new Error("Vault too large");
         loadedRawEnvelope=envelope;
         if(!handle || handle!==cachedFileHandle)throw new Error("No linked destination — download a backup or link a file");
@@ -1320,7 +1366,7 @@
         if(current!==linkedBaseline)throw new Error("Linked file changed externally; preserve both versions");
         const w=await handle.createWritable();await w.write(text);await w.close();
         const check=await (await handle.getFile()).text();if(check!==text)throw new Error("Read-back verification failed");
-        await decryptVault(JSON.parse(check),key); linkedBaseline=text; dirty=false; memoryOnly=false;
+        await readSession(JSON.parse(check),key); linkedBaseline=text; dirty=false; memoryOnly=false;
         document.getElementById("vaultMeta").textContent="Saved and verified to linked file"; if(!silent)showToast("Saved and verified");return true;
       }catch(e){dirty=true;document.getElementById("vaultMeta").textContent="Unsaved changes — "+e.message;showToast(e.message);return false;}
     };
@@ -1338,11 +1384,11 @@
   async function lockVault(force=false) {
     if(busy)return; setBusy(true); await saveQueue;
     
-    if(dirty){try{loadedRawEnvelope=await encryptVault(vaultData,activeKeyBytes);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);return;}} dirty=false;
-    clearEditor(); clearAuthInputs(); document.getElementById("genResultText").textContent="Click Generate"; generatedSecret="";
-    if(activeKeyBytes)activeKeyBytes.fill(0);
+    if(dirty){try{loadedRawEnvelope=await sealSession(vaultData,activeSession);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);return;}} dirty=false;
+    clearEditor(); clearMasterChange(); clearAuthInputs(); document.getElementById("genResultText").textContent="Click Generate"; generatedSecret="";
+    activeSession?.legacy?.fill(0);
     clearAllRevealTimers();
-    activeKeyBytes = null;
+    activeSession = null;
     vaultData = null;
     document.getElementById("entryFormCard").classList.add("hidden");
     document.getElementById("entriesContainer").innerHTML = "";
@@ -1358,6 +1404,24 @@
 
   document.getElementById("btnLockVault").addEventListener("click", lockVault);
   document.getElementById("btnSaveNow").addEventListener("click", async () => {if(busy)return;setBusy(true);try{await persistVault(false)}finally{setBusy(false);renderIfUnlocked();}});
+
+  document.getElementById("btnChangeMaster").addEventListener("click",()=>{if(busy||!activeSession)return;clearMasterChange();document.getElementById("currentMaster").disabled=!activeSession.key;document.getElementById("changeMasterCard").classList.remove("hidden");});
+  document.getElementById("btnCancelMaster").addEventListener("click",clearMasterChange);
+  document.getElementById("btnApplyMaster").addEventListener("click",async()=>{
+    if(busy||!activeSession||document.hidden)return;setBusy(true);let oldSecret,newSecret;
+    try{
+      const next=document.getElementById("nextMaster").value;
+      validateNewMaster("alphanumeric",next,document.getElementById("nextConfirm").value);
+      if(activeSession.key){oldSecret=enc.encode("mode:alpha|"+document.getElementById("currentMaster").value);const proof=await openSession({...activeSession.header,iv:bufToBase64(new Uint8Array(12)),ciphertext:bufToBase64(new Uint8Array(16))},oldSecret);if(!proof.key)throw new Error("Authentication failed");}
+      newSecret=enc.encode("mode:alpha|"+next);const replacement=await newSession(newSecret);const envelope=await sealSession(vaultData,replacement);
+      if(JSON.stringify(envelope).length>MAX_FILE)throw new Error("Vault too large");
+      const verified=await unlockSession(envelope,newSecret);if(JSON.stringify(verified.data)!==JSON.stringify(vaultData))throw new Error("Verification failed");
+      activeSession.legacy?.fill(0);activeSession=replacement;detach();loadedRawEnvelope=envelope;dirty=true;memoryOnly=true;
+      document.getElementById("storageStatus").textContent="New encrypted copy — original file untouched";
+      document.getElementById("vaultMeta").textContent="Unsaved changes — save new encrypted copy";
+      clearMasterChange();showToast("New master verified. Download a backup or link a NEW file now.");
+    }catch(e){showToast("Master change failed: "+e.message);}finally{oldSecret?.fill(0);newSecret?.fill(0);setBusy(false);renderIfUnlocked();}
+  });
 
   // Link / Create Disk File (File System Access API where supported)
   document.getElementById("btnSetDiskFile").addEventListener("click", async () => {
@@ -1385,8 +1449,8 @@
   // Download Dated Encrypted Backup
   document.getElementById("btnExportDatedBackup").addEventListener("click", async () => {
     if(busy)return; setBusy(true); try{
-    if (!vaultData || !activeKeyBytes) return;
-    const envelope = await encryptVault(vaultData, activeKeyBytes);
+    if (!vaultData || !activeSession) return;
+    const envelope = await sealSession(vaultData, activeSession);
     loadedRawEnvelope=envelope;
     const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
     const filename = `BestStore-backup-${stamp}.enc`;
@@ -1487,9 +1551,9 @@
   async function copyText(text, label) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(`Copied ${label} to clipboard.`);
+      showToast(`Copied ${label} to clipboard.`); document.getElementById("clipboardStatus").textContent="Clipboard write succeeded. Clipboard history may retain secrets.";
     } catch (_) {
-      showToast("Clipboard permission blocked.");
+      showToast("Clipboard blocked — nothing copied. Use direct transfer for master passphrases."); document.getElementById("clipboardStatus").textContent="Clipboard blocked: nothing copied. Use direct transfer or manually select the value.";
     }
   }
 
@@ -1873,7 +1937,7 @@
      ========================================================================= */
   if(!["alphanumeric","integer","pattern","colours"].includes(activeMode))activeMode="alphanumeric";
   for(const event of ["pointerdown","keydown","input"]) document.addEventListener(event,()=>{lastActivity=Date.now()},{passive:true});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now(); maskMasterInputs(); if(!keepCreationDraft(isCreateMode,!!vaultData,0))clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else {if(hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true); hiddenAt=0;}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearMasterChange();hiddenAt=Date.now(); maskMasterInputs(); if(!keepCreationDraft(isCreateMode,!!vaultData,0))clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else {if(hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true); hiddenAt=0;}});
   setInterval(()=>{if(document.hidden && hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && (Date.now()-lastActivity>180000 || (document.hidden && hiddenAt && Date.now()-hiddenAt>30000)))lockVault(true);},1000);
   window.addEventListener("beforeunload",e=>{if(dirty||memoryOnly){e.preventDefault();e.returnValue="";}});
   setUnlockMode(activeMode);

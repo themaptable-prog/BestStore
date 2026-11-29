@@ -1,10 +1,10 @@
 {
-  "version": "0.03",
-  "suite": "0.03",
-  "build": "bf2349063b72c10a1354c021ca3550cd0d321f9c00c672faf30253f83fef5399",
-  "time": "2026-11-29T15:03:05.935Z",
+  "version": "0.04",
+  "suite": "0.04",
+  "build": "6e2f920fe6eb69f3d86d21b13024996cf1de4fef1a1240d7685b792c127c5d18",
+  "time": "2026-11-29T15:49:37.009Z",
   "runtime": "v22.16.0",
-  "passed": 35,
+  "passed": 46,
   "failed": 0,
   "tests": [
     {
@@ -145,6 +145,50 @@
     },
     {
       "id": "AUTH-draft-grace",
+      "status": "pass"
+    },
+    {
+      "id": "V2-create",
+      "status": "pass"
+    },
+    {
+      "id": "V2-wrong",
+      "status": "pass"
+    },
+    {
+      "id": "V2-tamper-wrappedKey",
+      "status": "pass"
+    },
+    {
+      "id": "V2-tamper-wrapIv",
+      "status": "pass"
+    },
+    {
+      "id": "V2-tamper-salt",
+      "status": "pass"
+    },
+    {
+      "id": "V2-tamper-iv",
+      "status": "pass"
+    },
+    {
+      "id": "V2-tamper-ciphertext",
+      "status": "pass"
+    },
+    {
+      "id": "V2-save",
+      "status": "pass"
+    },
+    {
+      "id": "V2-rotate",
+      "status": "pass"
+    },
+    {
+      "id": "V2-migrate",
+      "status": "pass"
+    },
+    {
+      "id": "V2-header",
       "status": "pass"
     }
   ],

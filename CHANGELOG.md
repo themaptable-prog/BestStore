@@ -1,21 +1,10 @@
-# v0.03 — Android corrective preview
-- Separate master and confirmation length feedback and reveal controls.
-- Brief masked creation-only background grace; existing unlock input clearing retained.
-- TestLab version and source-section checks with diagnostic JSON.
-- No encryption format changes; physical Android validation pending.
+# v0.04
+- New BestStore-v2 envelope: random data key, authenticated AES-GCM wrapping, PBKDF2-SHA256 600,000 iterations, encrypted private metadata.
+- New vaults retain only a non-extractable data key and wrapped-key header after unlock; v1 compatibility retained.
+- Explicit migration/master change creates a new copy, rotates the data key, verifies new master, preserves original disk file. V2 requires current master; v1 uses authenticated session.
+- Persistent clipboard status feedback.
+- TestLab: 46 passing core tests, including 11 v2 cases. Browser integration remains unverified.
+- Development preview; no recovery/quick unlock or automated backup rotation yet.
 
-# v0.02 — targeted corrective preview
-- Distinguish content/file/loopback from remote and embedded execution; require secure context and Web Crypto.
-- Show persistent environment diagnostics.
-- Force master passphrase mode for new vaults, retain legacy unlock modes.
-- Transfer generated secret directly to master and confirmation fields; validate before encoding; preserve creation inputs on validation error.
-- Add loopback-only Node launcher and 11 automated regression checks.
-- Browser integration remains unverified.
-
-# v0.01
-- New confirmed master passphrase and 600,000 PBKDF2 iterations; legacy format read compatibility.
-- Explicit linked-file destination, no automatic cache overwrite, conflict check, serialized writes and read-back decryption verification.
-- Unsaved state, encrypted memory snapshot on lock, idle/background locking, cleared sensitive fields, masked password editor.
-- Strict envelope and entry validation, file size limits, restricted CSP, remote unlock blocked, plaintext export disabled.
-- Generator error state separated from secrets and final output checks; complete generator redesign deferred.
-- Dependency-free core TestLab and compact JSON results; browser testing blocked in build environment.
+# v0.03
+Android creation input feedback, clipboard-independent transfer, TestLab version checking. User confirmed desktop and mobile creation workflow.
