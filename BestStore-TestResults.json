@@ -1,10 +1,10 @@
 {
-  "version": "0.01",
-  "suite": "0.01",
-  "build": "dd2b00bfaa0dcf4be9ae3f5a132e7acabba5e95c4c77bc96c8c59c565bff40ad",
-  "time": "2026-11-29T13:01:10.478Z",
+  "version": "0.02",
+  "suite": "0.02",
+  "build": "64b391545674203e6a20bf4218e7b332cffb8702b1123df6df5321aa121b84b2",
+  "time": "2026-11-29T14:30:01.391Z",
   "runtime": "v22.16.0",
-  "passed": 20,
+  "passed": 31,
   "failed": 0,
   "tests": [
     {
@@ -85,6 +85,50 @@
     },
     {
       "id": "RNG-001",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-file",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-android",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-android-insecure",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-loopback",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-remote",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-embedded",
+      "status": "pass"
+    },
+    {
+      "id": "ENV-spoof",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-70",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-short",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-mode",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-confirm",
       "status": "pass"
     }
   ],

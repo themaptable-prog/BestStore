@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mlu01nW36nnv51r99aSJa5aPaCiWQdDdBqjjigviv6c='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u0Iep8b09+sZAMYAJ+58HTLbUQt0kCXZpBL4hsZBgnc='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BestStore v0.01 — Development Preview</title>
+<title>BestStore v0.02 — Development Preview</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -475,7 +475,7 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon">BS</div>
-      <span>BestStore v0.01 · Preview</span>
+      <span>BestStore v0.02 · Preview</span>
     </div>
     <span id="envBadge" class="env-badge">DETECTING...</span>
   </div>
@@ -485,7 +485,8 @@
   </div>
 </header>
 
-<main><div class="card muted">Development preview — use disposable data only. Keep independent encrypted backups. Local execution does not guarantee network isolation.</div>
+<main>
+<div class="card"><div id="environmentHelp" role="status"></div><div id="envDetails" class="muted"></div></div><div class="card muted">Development preview — use disposable data only. Keep independent encrypted backups. Local execution does not guarantee network isolation.</div>
 
   <!-- ==================== LOCKED / UNLOCK VIEW ==================== -->
   <section id="lockView">
@@ -649,6 +650,7 @@
       <div class="row" style="flex-shrink:0;">
         <button type="button" id="btnGenRefresh" class="small primary">Generate</button>
         <button type="button" id="btnGenCopy" class="small">Copy</button>
+<button type="button" id="btnUseMaster" class="small hidden">Use as master passphrase</button>
       </div>
     </div>
     <div class="entropy-bar"><div id="entropyFill" class="entropy-fill"></div></div>
@@ -731,18 +733,25 @@
   /* =========================================================================
      1. ENVIRONMENT DETECTION & VISUAL ORIGIN INDICATOR
      ========================================================================= */
-  const isLocalDirect = window.location.protocol === "file:" ||
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1";
-
-  const envBadge = document.getElementById("envBadge");
-  if (isLocalDirect) {
-    envBadge.textContent = "LOCAL FILE / SERVER";
-    envBadge.classList.add("env-local");
-  } else {
-    envBadge.textContent = "REMOTE CODE • DO NOT USE REAL SECRETS";
-    envBadge.classList.add("env-online");
+  function executionStatus(protocol, hostname, secure, cryptoReady, topLevel) {
+    const local = protocol === "file:" || protocol === "content:" ||
+      ((protocol === "http:" || protocol === "https:") && ["localhost","127.0.0.1","[::1]"].includes(hostname));
+    if (!topLevel || !local) return "remote";
+    return secure && cryptoReady ? "ready" : "unsupported";
   }
+  function validateNewMaster(mode, value, confirmation) {
+    if(mode !== "alphanumeric") throw new Error("Choose Alphanumeric to create a new vault.");
+    if(value.length < 16) throw new Error("Master passphrase field contains fewer than 16 characters. Enter it or select Use as master passphrase.");
+    if(value !== confirmation) throw new Error("Passphrases did not match. Check both fields.");
+  }
+  const environment = executionStatus(location.protocol, location.hostname, window.isSecureContext === true,
+    !!(globalThis.crypto?.subtle && globalThis.crypto?.getRandomValues && globalThis.crypto?.randomUUID), window.top === window.self);
+  const envBadge = document.getElementById("envBadge");
+  const envHelp = document.getElementById("environmentHelp");
+  envBadge.textContent = environment === "ready" ? "LOCAL EXECUTION • CRYPTO AVAILABLE" : environment === "remote" ? "REMOTE / EMBEDDED • VAULT DISABLED" : "LOCAL • CRYPTO UNAVAILABLE";
+  envBadge.classList.add(environment === "ready" ? "env-local" : "env-online");
+  envHelp.textContent = environment === "ready" ? "Local execution detected; this does not verify the application or device. Use a trusted copy." : environment === "remote" ? "Open the extracted application directly, not the website or an embedded preview." : "This local viewer does not provide secure browser cryptography. Open using the included loopback launcher instead.";
+  document.getElementById("envDetails").textContent = `Protocol: ${location.protocol} | Secure context: ${window.isSecureContext === true} | Web Crypto: ${!!globalThis.crypto?.subtle}`;
 
   /* =========================================================================
      2. STATE & CONSTANTS
@@ -992,6 +1001,7 @@
      5. FOUR UNLOCK INPUT MODES
      ========================================================================= */
   function setUnlockMode(mode) {
+    if(isCreateMode && mode !== "alphanumeric") return;
     activeMode = mode;
     document.querySelectorAll(".mode-tab").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -1199,6 +1209,9 @@
      ========================================================================= */
   function setCreateMode(create) {
     isCreateMode = create;
+    if(create) setUnlockMode("alphanumeric");
+    document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",create && b.dataset.mode!=="alphanumeric"));
+    document.getElementById("btnUseMaster").classList.toggle("hidden",!create);
     document.getElementById("authTitle").textContent = create ? "Create New Encrypted Vault" : "Unlock Vault";
     document.getElementById("createOptions").classList.toggle("hidden", !create);
     document.getElementById("btnAuthSubmit").textContent = create ? "Initialize New Vault" : "Unlock Vault";
@@ -1256,13 +1269,11 @@
   });
 
   document.getElementById("btnAuthSubmit").addEventListener("click", async () => {
-    if(!isLocalDirect){showToast("Download and open the local application first.");return;} if(busy)return; setBusy(true); let secretBytes; const creating=isCreateMode;
+    if(environment!=="ready"){showToast(envHelp.textContent);return;} if(busy)return; setBusy(true); let secretBytes; const creating=isCreateMode;
     try {
+      if(creating) validateNewMaster(activeMode,document.getElementById("alphaSecret").value,document.getElementById("confirmSecret").value);
       secretBytes=extractCanonicalSecretBytes();
       if(creating){
-        if(activeMode!=="alphanumeric" || document.getElementById("alphaSecret").value.length<16) throw new Error("New vaults require a strong master passphrase of at least 16 characters. Use a randomly generated one.");
-        const confirmation=document.getElementById("confirmSecret").value;
-        if(confirmation!==document.getElementById("alphaSecret").value) throw new Error("Passphrases did not match");
         detach(); vaultData={name:document.getElementById("vaultNameInput").value.trim()||"BestStore Vault",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),entries:[]};
         activeKeyBytes=secretBytes; dirty=true;
       }else{
@@ -1272,7 +1283,7 @@
       clearAuthInputs(); enterUnlockedView(); lastActivity=Date.now();
       if(creating)showToast("New vault in memory — link a file or download a backup.");
       else showToast("Vault unlocked.");
-    }catch(err){if(secretBytes && secretBytes!==activeKeyBytes)secretBytes.fill(0);clearAuthInputs();showToast(err.message||"Unlock failed");}
+    }catch(err){if(secretBytes && secretBytes!==activeKeyBytes)secretBytes.fill(0);if(!creating)clearAuthInputs();showToast(err.message||"Unlock failed");}
     finally{setBusy(false);renderIfUnlocked();}
   });
   function renderIfUnlocked(){if(vaultData)renderEntries();}
@@ -1820,6 +1831,17 @@
     if (val && val !== "Click Generate") copyText(val, "generated secret");
   });
 
+  document.getElementById("btnUseMaster").addEventListener("click",()=>{
+    if(environment!=="ready" || !isCreateMode || busy)return;
+    if(!generatedSecret || generatedSecret.length<16){showToast("Generate a valid secret of at least 16 characters first.");return;}
+    setUnlockMode("alphanumeric");
+    document.getElementById("alphaSecret").value=generatedSecret;
+    document.getElementById("confirmSecret").value=generatedSecret;
+    generatedSecret=""; document.getElementById("genResultText").textContent="Transferred to master fields";
+    document.getElementById("entropyLabel").textContent="Strength: —";document.getElementById("entropyFill").style.width="0%";
+    document.getElementById("authTitle").scrollIntoView({block:"center"});
+    showToast("Generated passphrase transferred to both fields. Record it safely before creating the vault.");
+  });
   // Scroll helper buttons for generator
   ["btnToggleGeneratorFromLock", "btnToggleGeneratorFromVault"].forEach(id => {
     document.getElementById(id).addEventListener("click", () => {
@@ -1837,8 +1859,8 @@
   window.addEventListener("beforeunload",e=>{if(dirty||memoryOnly){e.preventDefault();e.returnValue="";}});
   setUnlockMode(activeMode);
   drawPatternCanvas();
-  generateSecret();
-  setBusy(true); detectAvailableVaultSources().finally(()=>setBusy(false));
+  if(environment==="ready"){ generateSecret(); setBusy(true); detectAvailableVaultSources().finally(()=>setBusy(false)); }
+  else { setBusy(true); document.getElementById("detectedSourceDesc").textContent=envHelp.textContent; }
 })();
 </script>
 </body>
