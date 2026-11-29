@@ -1,10 +1,10 @@
 {
-  "version": "0.06",
-  "suite": "0.06",
-  "build": "77cc9e7f2fa792d96d7f8cd24721e8f0d5b209cafd02bd47aefd6d143cd3691e",
-  "time": "2026-11-29T16:15:24.574Z",
+  "version": "0.09",
+  "suite": "0.09",
+  "build": "21cbd2a8683a8250aaaccb246a52cce47a427e6a3579654d7908b19f4fdfc213",
+  "time": "2026-11-29T16:37:55.008Z",
   "runtime": "v22.16.0",
-  "passed": 70,
+  "passed": 89,
   "failed": 0,
   "tests": [
     {
@@ -285,6 +285,82 @@
     },
     {
       "id": "LIB-overwrite-guard",
+      "status": "pass"
+    },
+    {
+      "id": "BACKUP-name",
+      "status": "pass"
+    },
+    {
+      "id": "AUDIT-counts",
+      "status": "pass"
+    },
+    {
+      "id": "CATEGORY-legacy",
+      "status": "pass"
+    },
+    {
+      "id": "CATEGORY-valid",
+      "status": "pass"
+    },
+    {
+      "id": "CATEGORY-invalid",
+      "status": "pass"
+    },
+    {
+      "id": "GEN-rules",
+      "status": "pass"
+    },
+    {
+      "id": "GEN-impossible",
+      "status": "pass"
+    },
+    {
+      "id": "GEN-empty",
+      "status": "pass"
+    },
+    {
+      "id": "BACKUP-browser-adapter",
+      "status": "pass"
+    },
+    {
+      "id": "BACKUP-browser-corrupt",
+      "status": "pass"
+    },
+    {
+      "id": "BACKUP-browser-wrong-key",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-copy",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-dedup",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-change",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-retention",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-restore",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-invalid",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-same-folder",
+      "status": "pass"
+    },
+    {
+      "id": "SYNC-source-isolation",
       "status": "pass"
     }
   ],

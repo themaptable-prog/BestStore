@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KpuEsr1SUni2Hz2a/bMqCNCueUV9PPPp780jTvBgAck='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-twhmsMco8kcT20IrSaQUk92jjrfGYx4GwF//igMnYkE='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BestStore v0.06 — Development Preview</title>
+<title>BestStore v0.09 — Development Preview</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -475,7 +475,7 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon">BS</div>
-      <span>BestStore v0.06 · Preview</span>
+      <span>BestStore v0.09 · Preview</span>
     </div>
     <span id="envBadge" class="env-badge">DETECTING...</span>
   </div>
@@ -603,6 +603,8 @@
       </div>
     </div>
 
+    <div class="card"><h3>Encrypted backups &amp; sync</h3><p class="muted">Link your working file in a synchronised folder if desired. Choose a separate backup folder for verified, uniquely named snapshots on each save. No files are automatically deleted by the browser. Folder permission is session-only.</p><div class="row"><button id="btnBackupFolder">Choose backup folder</button><button id="btnBackupOff">Disconnect backup folder</button><button id="btnBackupNow">Verify and back up now</button></div><p id="backupState" class="muted">No backup folder selected.</p><p class="muted">If folder access is unavailable, use encrypted downloads or the optional BestStore Sync companion.</p></div>
+    <div class="card"><h3>Local security overview</h3><p id="securityOverview" class="muted"></p><p class="muted">Length checks are only indicators, not password strength certification. No network checks.</p><label for="categoryFilter">Entry category</label><select id="categoryFilter"><option value="">All categories</option><option>Login</option><option>Secure note</option><option>Recovery</option><option>Device</option><option>Developer</option><option>Other</option></select></div>
     <div class="card" id="recoveryCard"><h3>Emergency recovery</h3><p id="recoveryStatus" class="muted"></p><p class="muted">Creates a separate encrypted copy with a new data key. Keep the recovery key separately from the vault. Existing copies remain unchanged.</p><label for="recoveryMaster">Current master passphrase</label><input id="recoveryMaster" type="password" autocomplete="off" spellcheck="false"><button id="btnGenerateRecovery">Generate recovery key</button><div id="recoveryDraft" class="hidden"><label for="recoveryCode">Record this recovery key privately</label><input id="recoveryCode" readonly type="text" autocomplete="off" spellcheck="false"><label for="recoveryConfirm">Re-enter recorded recovery key</label><input id="recoveryConfirm" type="password" autocomplete="off" spellcheck="false"><button id="btnApplyRecovery" class="primary">Create recovery-enabled copy</button> <button id="btnCancelRecovery">Cancel</button></div></div>
     <div class="card" id="quickConfig"><h3>Session convenience unlock</h3><p class="muted">Optional. The data key stays in browser memory during quick lock. Methods expire on full lock, reload, or after 5 minutes quick-locked. Never written to disk. Configure each method using your master passphrase.</p><p id="quickConfigured"></p><label for="quickMaster">Current master passphrase</label><input id="quickMaster" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><label for="quickMode">Method to add or replace</label><select id="quickMode"><option value="alphanumeric">Password</option><option value="integer">PIN</option><option value="pattern">9-dot swipe</option><option value="colours">9-colour sequence</option></select><div class="row" style="margin-top:10px"><button id="btnQuickSetup">Configure method</button><button id="btnQuickClear">Disable all methods</button></div></div>
     <div class="card hidden" id="changeMasterCard">
@@ -615,7 +617,7 @@
     <!-- Add / Edit Entry Form -->
     <div class="card hidden" id="entryFormCard">
       <h3 id="entryFormTitle">New Entry</h3>
-      <input type="hidden" id="editEntryId" />
+      <input type="hidden" id="editEntryId" /><label for="fCategory">Category</label><select id="fCategory"><option>Login</option><option>Secure note</option><option>Recovery</option><option>Device</option><option>Developer</option><option>Other</option></select>
       <div class="grid-2">
         <div>
           <label for="fUse">Use (App Name, URL, or blank)</label>
@@ -693,7 +695,7 @@
         <label class="check-item"><input type="checkbox" id="optNoAmbiguous" /> Exclude Ambiguous (0O1lI)</label>
         <label class="check-item"><input type="checkbox" id="optNoRepeat" /> No Consecutive Repeats</label>
         <label class="check-item"><input type="checkbox" id="optStartLetter" /> Must Start With Letter</label>
-        <label class="check-item"><input type="checkbox" id="optPronounceable" /> Pronounceable Syllables</label>
+        <label class="check-item"><input type="checkbox" id="optPronounceable" disabled /> Pronounceable (disabled pending redesign)</label>
       </div>
 
       <div class="grid-2" style="margin-top: 8px;">
@@ -712,8 +714,8 @@
     <div id="genPassphraseControls" class="hidden">
       <div class="grid-2">
         <div>
-          <label for="phraseWords">Word Count: <strong id="phraseWordsVal">5</strong></label>
-          <input type="range" id="phraseWords" min="3" max="10" value="5" style="width:100%;" />
+          <label for="phraseWords">Word Count: <strong id="phraseWordsVal">12</strong></label>
+          <input type="range" id="phraseWords" min="6" max="16" value="12" style="width:100%;" />
         </div>
         <div>
           <label for="phraseSeparator">Word Separator</label>
@@ -722,7 +724,7 @@
             <option value=".">Period (word.word.word)</option>
             <option value="_">Underscore (word_word_word)</option>
             <option value=" ">Space (word word word)</option>
-            <option value="">None (WordWordWord)</option>
+            
           </select>
         </div>
       </div>
@@ -936,7 +938,7 @@
   }
   function validateData(d) {
     if(!d || typeof d.name!=="string" || !Array.isArray(d.entries) || d.entries.length>10000) throw new Error("Invalid vault contents");
-    const ids=new Set(); for(const e of d.entries){if(!e || typeof e.id!=="string" || ids.has(e.id)) throw new Error("Invalid entry ID"); ids.add(e.id); for(const k of ["use","username","password","note"]) if(typeof e[k]!=="string" || e[k].length>100000) throw new Error("Invalid entry field");} return d;
+    const ids=new Set(); for(const e of d.entries){if(!e || typeof e.id!=="string" || ids.has(e.id)) throw new Error("Invalid entry ID"); ids.add(e.id); if(e.category!==undefined&&! ["Login","Secure note","Recovery","Device","Developer","Other"].includes(e.category))throw new Error("Invalid category"); for(const k of ["use","username","password","note"]) if(typeof e[k]!=="string" || e[k].length>100000) throw new Error("Invalid entry field");} return d;
   }
   async function readEnvelope(file){if(file.size>MAX_FILE) throw new Error("File too large"); const text=await file.text(); const parsed=JSON.parse(text); validateEnvelope(parsed); return {parsed,text};}
   function clearMasterChange(){clearRecoveryDraft();for(const id of ["currentMaster","nextMaster","nextConfirm"])document.getElementById(id).value="";document.getElementById("changeMasterCard").classList.add("hidden");}
@@ -950,8 +952,16 @@
   document.getElementById("btnPersistSnapshot").onclick=async()=>{if(busy||activeSession)return;const record=library.get(document.getElementById("vaultLibrary").value);if(!record||record.persistent)return;setBusy(true);try{const saved={id:record.id,envelope:record.envelope};if(JSON.stringify(saved).length>MAX_FILE)throw new Error("Snapshot too large");if(await libraryRequest("readonly",store=>store.count())>=8)throw new Error("Browser library full; forget a stored snapshot first");await libraryRequest("readwrite",store=>store.add(saved));const check=await libraryRequest("readonly",store=>store.get(record.id));if(JSON.stringify(check)!==JSON.stringify(saved))throw new Error("Library read-back mismatch");record.persistent=true;refreshLibrary();showToast("Encrypted snapshot stored and read back; keep independent backup");}catch(e){showToast("Browser library save failed: "+e.message);}finally{setBusy(false);}};
   document.getElementById("btnLoadLibrary").onclick=async()=>{if(busy||activeSession)return;setBusy(true);try{const records=await libraryRequest("readonly",store=>store.getAll(undefined,8));let count=0;for(const record of records){try{validateEnvelope(record.envelope);if(typeof record.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.id))continue;if(!library.has(record.id)&&library.size>=8)break;library.set(record.id,{id:record.id,envelope:record.envelope,persistent:true});count++;}catch{}}refreshLibrary();showToast(count+" browser snapshot(s) loaded; authenticate to verify contents");}catch(e){showToast("Browser library unavailable: "+e.message);}finally{setBusy(false);}};
   document.getElementById("btnRemoveSnapshot").onclick=async()=>{if(busy||activeSession)return;const id=document.getElementById("vaultLibrary").value,record=library.get(id);if(!record||!confirm("Forget selected snapshot? This does not delete disk files."))return;setBusy(true);try{if(record.persistent)await libraryRequest("readwrite",store=>store.delete(id));library.delete(id);refreshLibrary();}catch(e){showToast("Could not remove snapshot: "+e.message);}finally{setBusy(false);}};
-  function clearEditor(){for(const id of ["editEntryId","fUse","fUser","fPass","fNote"]) document.getElementById(id).value=""; document.getElementById("entryFormCard").classList.add("hidden");}
-  function detach(){cachedFileHandle=null; linkedBaseline=null; memoryOnly=false;}
+  function clearEditor(){document.getElementById("fCategory").value="Login";for(const id of ["editEntryId","fUse","fUser","fPass","fNote"]) document.getElementById(id).value=""; document.getElementById("entryFormCard").classList.add("hidden");}
+  let backupFolder=null;
+  function backupName(now,id){return "BestStore-snapshot-"+now.replace(/[:.]/g,"-")+"-"+id+".enc";}
+  function securitySummary(entries){const counts=new Map();let short=0,missing=0;for(const e of entries){if(!e.password){if((e.category||"Login")==="Login")missing++;continue;}if(e.password.length<12)short++;counts.set(e.password,(counts.get(e.password)||0)+1);}return {total:entries.length,short,missing,reused:[...counts.values()].filter(n=>n>1).reduce((a,b)=>a+b,0)};}
+  async function writeBackup(folder,text,key){if(!folder)throw new Error("Select a backup folder first");if(text.length>MAX_FILE)throw new Error("Vault too large");const envelope=JSON.parse(text);validateEnvelope(envelope);await readSession(envelope,key);const name=backupName(new Date().toISOString(),crypto.randomUUID());const f=await folder.getFileHandle(name,{create:true});if((await f.getFile()).size)throw new Error("Backup filename collision");const w=await f.createWritable();try{await w.write(text);await w.close();}catch(e){try{await w.abort()}catch{}throw e;}const check=await (await f.getFile()).text();if(check!==text)throw new Error("Backup read-back mismatch");await readSession(JSON.parse(check),key);return name;}
+  document.getElementById("btnBackupFolder").onclick=async()=>{if(busy||!vaultData)return;if(!window.showDirectoryPicker){showToast("Folder access unsupported; use encrypted downloads or Sync companion");return;}setBusy(true);try{backupFolder=await window.showDirectoryPicker({mode:"readwrite"});document.getElementById("backupState").textContent="Backup folder selected; next save creates a verified snapshot.";}catch(e){if(e.name!=="AbortError")showToast("Backup folder unavailable");}finally{setBusy(false);}};
+  document.getElementById("btnBackupOff").onclick=()=>{backupFolder=null;document.getElementById("backupState").textContent="No backup folder selected.";};
+  document.getElementById("btnBackupNow").onclick=async()=>{if(busy||!vaultData||!activeSession)return;setBusy(true);try{const text=JSON.stringify(await sealSession(vaultData,activeSession),null,2);const name=await writeBackup(backupFolder,text,activeSession);document.getElementById("backupState").textContent="Verified backup: "+name;}catch(e){document.getElementById("backupState").textContent="Backup failed: "+e.message;}finally{setBusy(false);}};
+  document.getElementById("categoryFilter").onchange=()=>{if(vaultData){clearAllRevealTimers();renderEntries();}};
+  function detach(){backupFolder=null;document.getElementById("backupState").textContent="No backup folder selected.";cachedFileHandle=null; linkedBaseline=null; memoryOnly=false;}
   function setBusy(v){busy=v; for(const el of document.querySelectorAll("button,input,textarea,select")){if(v){el.dataset.wasDisabled=String(el.disabled);el.disabled=true;}else if(el.dataset.wasDisabled!==undefined){el.disabled=el.dataset.wasDisabled==="true";delete el.dataset.wasDisabled;}}}
   
 
@@ -1398,6 +1408,7 @@
         validateData(snapshot); const envelope=await sealSession(snapshot,key); const text=JSON.stringify(envelope,null,2);
         if(text.length>MAX_FILE)throw new Error("Vault too large");
         loadedRawEnvelope=envelope;
+        if(backupFolder){try{const name=await writeBackup(backupFolder,text,key);document.getElementById("backupState").textContent="Verified backup: "+name;}catch(e){document.getElementById("backupState").textContent="Backup failed: "+e.message;}}
         if(!handle || handle!==cachedFileHandle)throw new Error("No linked destination — download a backup or link a file");
         if(await handle.queryPermission({mode:"readwrite"})!=="granted")throw new Error("Write permission unavailable");
         const current=await (await handle.getFile()).text();
@@ -1421,7 +1432,7 @@
   document.getElementById("btnQuickClear").addEventListener("click",()=>{if(!busy){clearQuickSecrets();updateQuickConfig();showToast("Convenience methods disabled");}});
   document.getElementById("btnQuickFull").addEventListener("click",()=>lockVault(true));
   async function quickSubmit(){if(busy||document.hidden)return;if(quickState==="locked"&&quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures)){await lockVault(true);return;}setBusy(true);let bytes,full=false;try{bytes=extractCanonicalSecretBytes();quickAllowed(activeMode,bytes);if(quickState==="setup"){if(!quickFirst){quickFirst=await quickTag(quickHmac,bytes);clearAuthInputs();document.getElementById("quickMessage").textContent="Repeat the same secret to confirm.";}else if(await quickMatch(quickHmac,quickFirst,bytes)){if(document.hidden||Date.now()>=sessionDeadline){full=true;return;}quickMethods.get(activeMode)?.fill(0);quickMethods.set(activeMode,quickFirst.slice());leaveQuickView();showToast("Convenience method configured for this session");}else{quickFirst.fill(0);quickFirst=null;clearAuthInputs();document.getElementById("quickMessage").textContent="Selections did not match. Start again.";}}else if(quickState==="locked"){if(!await quickMatch(quickHmac,quickMethods.get(activeMode),bytes)){throw new Error("Incorrect convenience secret");}const opened=await readSession(loadedRawEnvelope,activeSession);if(document.hidden||quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures)){full=true;return;}vaultData=opened;dirty=memoryOnly;quickFailures=0;quickDeadline=0;lastActivity=Date.now();leaveQuickView();showToast("Session unlocked");}}catch(e){clearAuthInputs();if(quickState==="locked"){quickFailures++;full=quickExpired(Date.now(),Math.min(quickDeadline,sessionDeadline),quickFailures);document.getElementById("quickMessage").textContent=`Attempt failed. ${Math.max(0,QUICK_MAX_FAILURES-quickFailures)} attempts remaining across all methods.`;}else showToast(e.message);}finally{bytes?.fill(0);setBusy(false);if(full||(quickState==="setup"&&document.hidden))await lockVault(true);else if(vaultData&&quickState==="normal")updateQuickConfig();}}
-  async function quickLock(){if(busy||!vaultData||quickState!=="normal")return;if(!quickMethods.size||!activeSession?.key||Date.now()>=sessionDeadline){await lockVault(true);return;}setBusy(true);let failed=false;try{await saveQueue;const snapshot=await sealSession(vaultData,activeSession);if(JSON.stringify(snapshot).length>MAX_FILE)throw new Error("Vault too large");loadedRawEnvelope=snapshot;memoryOnly=memoryOnly||dirty;dirty=false;vaultData=null;clearEditor();clearMasterChange();clearAllRevealTimers();document.getElementById("quickMaster").value="";document.getElementById("entriesContainer").innerHTML="";document.getElementById("searchInput").value="";generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";quickState="locked";quickFailures=0;quickDeadline=Date.now()+QUICK_WINDOW;showQuickView(quickMethods.keys().next().value);document.getElementById("quickHeading").textContent="Temporary session lock";document.getElementById("quickMessage").textContent="Full lock after five minutes or five failed attempts. The portable vault still requires its master.";document.getElementById("vaultMeta").textContent=memoryOnly?"Quick locked — unsaved encrypted snapshot in RAM":"Quick locked — key retained in RAM";}catch(e){failed=true;showToast(e.message);}finally{setBusy(false);if(failed||Date.now()>=sessionDeadline)await lockVault(true);}}
+  async function quickLock(){if(busy||!vaultData||quickState!=="normal")return;if(!quickMethods.size||!activeSession?.key||Date.now()>=sessionDeadline){await lockVault(true);return;}setBusy(true);let failed=false;try{await saveQueue;const snapshot=await sealSession(vaultData,activeSession);if(JSON.stringify(snapshot).length>MAX_FILE)throw new Error("Vault too large");loadedRawEnvelope=snapshot;memoryOnly=memoryOnly||dirty;dirty=false;vaultData=null;document.getElementById("securityOverview").textContent="";clearEditor();clearMasterChange();clearAllRevealTimers();document.getElementById("quickMaster").value="";document.getElementById("entriesContainer").innerHTML="";document.getElementById("searchInput").value="";generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";quickState="locked";quickFailures=0;quickDeadline=Date.now()+QUICK_WINDOW;showQuickView(quickMethods.keys().next().value);document.getElementById("quickHeading").textContent="Temporary session lock";document.getElementById("quickMessage").textContent="Full lock after five minutes or five failed attempts. The portable vault still requires its master.";document.getElementById("vaultMeta").textContent=memoryOnly?"Quick locked — unsaved encrypted snapshot in RAM":"Quick locked — key retained in RAM";}catch(e){failed=true;showToast(e.message);}finally{setBusy(false);if(failed||Date.now()>=sessionDeadline)await lockVault(true);}}
   document.getElementById("btnQuickLock").addEventListener("click",quickLock);
   document.getElementById("btnGenerateRecovery").onclick=()=>{if(busy||!vaultData||!activeSession?.key)return;document.getElementById("recoveryCode").value=generateRecoveryCode();document.getElementById("recoveryConfirm").value="";document.getElementById("recoveryDraft").classList.remove("hidden");};
   document.getElementById("btnCancelRecovery").onclick=clearRecoveryDraft;
@@ -1438,6 +1449,7 @@
     if(busy||!activeSession)return; setBusy(true); await saveQueue;
     
     if(dirty){try{loadedRawEnvelope=await sealSession(vaultData,activeSession);memoryOnly=true;showToast("Unsaved encrypted snapshot retained in memory");}catch{setBusy(false);showToast("Cannot secure unsaved data. Save or export before locking; vault is still unlocked.");return;}} dirty=false;
+    document.getElementById("securityOverview").textContent="";document.getElementById("categoryFilter").value="";backupFolder=null;document.getElementById("backupState").textContent="No backup folder selected.";
     clearEditor(); clearMasterChange(); clearAuthInputs(); document.getElementById("genResultText").textContent="Click Generate"; generatedSecret="";
     activeSession?.legacy?.fill(0);
     clearQuickSecrets(); sessionDeadline=0;
@@ -1579,6 +1591,7 @@
     const id = document.getElementById("editEntryId").value;
     const entryObj = {
       id: id || crypto.randomUUID(),
+      category: document.getElementById("fCategory").value,
       use: document.getElementById("fUse").value.trim(),
       username: document.getElementById("fUser").value.trim(),
       password: document.getElementById("fPass").value,
@@ -1616,7 +1629,10 @@
     const container = document.getElementById("entriesContainer");
     const q = document.getElementById("searchInput").value.trim().toLowerCase();
 
+    const stats=securitySummary(vaultData.entries);document.getElementById("securityOverview").textContent=`${stats.total} entries · ${stats.reused} entries with reused passwords · ${stats.short} passwords under 12 characters · ${stats.missing} logins missing passwords`;
+    const category=document.getElementById("categoryFilter").value;
     const filtered = vaultData.entries.filter(item => {
+      if(category&&(item.category||"Login")!==category)return false;
       if (!q) return true;
       return (
         (item.use || "").toLowerCase().includes(q) ||
@@ -1730,6 +1746,7 @@
           clearAllRevealTimers(); renderEntries();
           document.getElementById("editEntryId").value = item.id;
           document.getElementById("entryFormTitle").textContent = "Edit Entry";
+          document.getElementById("fCategory").value = item.category || "Login";
           document.getElementById("fUse").value = item.use || "";
           document.getElementById("fUser").value = item.username || "";
           document.getElementById("fPass").value = item.password || "";
@@ -1787,6 +1804,7 @@
     return val % max;
   }
 
+  function generateConstrained(o){const {length,upperPool,lowerPool,numPool,symPool,startLetter,noRepeat}=o;const pool=[...new Set(upperPool+lowerPool+numPool+symPool)].join("");const letters=upperPool+lowerPool;const n=numPool?o.minNums:0,m=symPool?o.minSyms:0;if(!Number.isInteger(length)||length<8||length>64||!Number.isInteger(n)||!Number.isInteger(m)||n<0||m<0||n+m+(upperPool?1:0)+(lowerPool?1:0)>length||!pool||(startLetter&&!letters)||(noRepeat&&pool.length<2))throw new Error("Incompatible password rules");for(let attempt=0;attempt<4096;attempt++){let value="";for(let i=0;i<length;i++)value+=pool[randInt(pool.length)];const count=p=>[...value].filter(c=>p.includes(c)).length;if((upperPool&&!count(upperPool))||(lowerPool&&!count(lowerPool))||count(numPool)<n||count(symPool)<m||(startLetter&&!letters.includes(value[0]))||(noRepeat&&/(.)\1/s.test(value)))continue;return value;}throw new Error("Rules too restrictive — adjust settings");}
   function pickChar(str) {
     return str[randInt(str.length)];
   }
@@ -1852,11 +1870,11 @@
 
       if (addNum) {
         result += randInt(100);
-        entropyBits += 6.6;
+        entropyBits += Math.log2(100);
       }
       if (addSym) {
         result += pickChar("!@#$%^&*+-=?");
-        entropyBits += 3.5;
+        entropyBits += Math.log2(12);
       }
     } else {
       const length = parseInt(document.getElementById("genLength").value, 10);
@@ -1877,66 +1895,23 @@
       const upperPool = useUpper ? filterChars("ABCDEFGHIJKLMNOPQRSTUVWXYZ") : "";
       const lowerPool = useLower ? filterChars("abcdefghijklmnopqrstuvwxyz") : "";
       const numPool = useNums ? filterChars("0123456789") : "";
-      const symPool = useSyms ? filterChars(customSyms) : "";
+      const symPool = useSyms ? filterChars(customSyms.replace(/[A-Za-z0-9]/g,"")) : "";
       const fullPool = [...new Set(upperPool + lowerPool + numPool + symPool)].join("");
 
+      if ((useUpper&&!upperPool)||(useLower&&!lowerPool)||(useNums&&!numPool)||(useSyms&&!symPool)) {document.getElementById("genResultText").textContent="A selected character set is empty";return;}
       if (!fullPool) {
         document.getElementById("genResultText").textContent = "Enable at least one character set";
         return;
       }
 
-      if (pronounceable) {
-        const cons = filterChars("bcdfghjklmnpqrstvwxyz") || "bcdfghjklmnprstvwz";
-        const vows = filterChars("aeiou") || "aeiou";
-        const chars = [];
-        for (let i = 0; i < length; i++) {
-          let ch = i % 2 === 0 ? pickChar(cons) : pickChar(vows);
-          if (useUpper && (!useLower || randInt(3) === 0)) ch = ch.toUpperCase();
-          chars.push(ch);
-        }
-        if (useNums && numPool && length > 3) chars[chars.length - 1] = pickChar(numPool);
-        if (useSyms && symPool && length > 4) chars[chars.length - 2] = pickChar(symPool);
-        result = chars.join("");
-        entropyBits = length * 3.4;
-      } else {
-        const minNums = useNums && numPool ? Math.min(parseInt(document.getElementById("genMinNumbers").value, 10) || 0, length) : 0;
-        const minSyms = useSyms && symPool ? Math.min(parseInt(document.getElementById("genMinSymbols").value, 10) || 0, length - minNums) : 0;
-
-        const required = [];
-        for (let i = 0; i < minNums; i++) required.push(pickChar(numPool));
-        for (let i = 0; i < minSyms; i++) required.push(pickChar(symPool));
-        if (useUpper && upperPool && required.length < length) required.push(pickChar(upperPool));
-        if (useLower && lowerPool && required.length < length) required.push(pickChar(lowerPool));
-
-        while (required.length < length) {
-          required.push(pickChar(fullPool));
-        }
-
-        shuffleArray(required);
-
-        const letterPool = upperPool + lowerPool;
-        if (startLetter && letterPool && !letterPool.includes(required[0])) {
-          required[0] = pickChar(letterPool);
-        }
-
-        if (noRepeat && fullPool.length > 1) {
-          for (let i = 1; i < required.length; i++) {
-            let guard = 0;
-            while (required[i] === required[i - 1] && guard++ < 25) {
-              required[i] = pickChar(fullPool);
-            }
-          }
-        }
-
-        result = required.join("");
-        entropyBits = length * Math.log2(fullPool.length);
-      }
+      try{result=generateConstrained({length,upperPool,lowerPool,numPool,symPool,minNums:Number(document.getElementById("genMinNumbers").value),minSyms:Number(document.getElementById("genMinSymbols").value),startLetter,noRepeat});}catch(e){document.getElementById("genResultText").textContent=e.message;return;}
+      entropyBits=length*Math.log2(fullPool.length);
     }
 
     if(genMode==="password"){
       const get=id=>document.getElementById(id), checked=id=>get(id).checked;
       const excluded=new Set(get("optExcludeChars").value.split(""));if(checked("optNoAmbiguous"))for(const c of "0Oo1lI")excluded.add(c);
-      const syms=get("optCustomSymbols").value||"!@#$%^&*";
+      const syms=(get("optCustomSymbols").value||"!@#$%^&*").replace(/[A-Za-z0-9]/g,"");
       const allowed=(checked("optUpper")?"ABCDEFGHIJKLMNOPQRSTUVWXYZ":"")+(checked("optLower")?"abcdefghijklmnopqrstuvwxyz":"")+(checked("optNumbers")?"0123456789":"")+(checked("optSymbols")?syms:"");
       const count=(pool)=>[...result].filter(c=>pool.includes(c)).length;
       const valid=result.length===Number(get("genLength").value)&&[...result].every(c=>allowed.includes(c)&&!excluded.has(c))&&(!checked("optNumbers")||count("0123456789")>=Number(get("genMinNumbers").value))&&(!checked("optSymbols")||count(syms)>=Number(get("genMinSymbols").value))&&(!checked("optStartLetter")||/^[A-Za-z]/.test(result))&&(!checked("optNoRepeat")||!/(.)\1/.test(result));
