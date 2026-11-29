@@ -1,4 +1,4 @@
-# BestStore v0.02 — development preview
+# BestStore v0.03 — development preview
 Use synthetic data only. This is the first safety baseline, not a production password manager. Open BestStore.html locally. New vaults require a confirmed master passphrase (minimum 16 characters; choose a genuinely random one). Existing BestStore-v1 vaults retain all four original input methods for compatibility; weak legacy secrets remain weak. Quick unlock and device-protected keys are deferred.
 
 ## Storage
@@ -7,7 +7,7 @@ Link a new empty .enc file to save changes automatically. Opening an existing fi
 ## One-command automated TestLab
 Install Node.js 22 or newer if necessary. Open a terminal in this folder and run `node TestLab.mjs`. No npm dependencies. The compact BestStore-TestResults.json is overwritten with actual results. Tests exercise extracted production crypto/validation/RNG code and script syntax/CSP hash; they are not browser integration tests. Never run test tools with a real vault. Browser navigation in the build environment was blocked by administrator policy (file and localhost), so browser tests were not executed.
 
-## v0.02 targeted verification (dummy data)
+## v0.03 targeted verification (dummy data)
 1. Android: extract the ZIP and open BestStore.html. Read the protocol, secure context and Web Crypto status at the top. If local crypto is unavailable, run `node LaunchBestStore.mjs` from the extracted folder using your existing Android Node environment and open the printed loopback URL in Chrome. Keep the terminal running. The launcher serves only the HTML, never vault files, on a random loopback port. Do not expose the server to the network. File permissions may need to be granted again on each launch.
 2. Windows: choose Create New Vault, generate a passphrase at least 16 characters long, select Use as master passphrase, then Initialize New Vault. Record the synthetic passphrase before initialization. Download an encrypted backup, lock, import and reopen it. Report pass/fail and any error; do not send the passphrase.
 Run `node TestLab.mjs` once per device to obtain the new JSON. Prior v0.01 core reports remain valid only for that build. The new checks test environment classification and master validation, not browser behavior. The direct-file and loopback browser tests were blocked by administrator policy in the build environment.
@@ -19,3 +19,6 @@ Run `node TestLab.mjs` once per device to obtain the new JSON. Prior v0.01 core 
 
 ## Known limitations
 No independent audit, no verified native browser runs, no persistent convenience unlocking, no recovery key, no full multi-vault library, no background sync, no expanded passphrase dictionary or rigorous entropy model. Browser memory and clipboard cannot be guaranteed erased; clipboard expiry not implemented. Editor drafts may be discarded on lock. Master secret remains in memory while unlocked. File format remains BestStore-v1; new saves use PBKDF2 600,000 iterations, so older readers must honor envelope iteration metadata. No security claim beyond tested behavior. Do not use as primary password manager yet.
+
+## Android corrective checks
+Extract into a new folder (do not mix releases). Run node TestLab.mjs there. Select Create New Vault, generate a dummy passphrase of at least 16 characters, use **Use as master passphrase** and confirm both displayed lengths match. Record the dummy passphrase safely, initialize, export an encrypted backup, lock and reopen. Optionally test pasting a deliberately shorter confirmation: the message must identify the confirmation field. Creation drafts remain masked and in RAM for up to 30 seconds while backgrounded, subject to browser suspension; returning after that clears them. Unlock inputs still clear on backgrounding. No secret values appear in diagnostics. TestLab reports version mismatch rather than silently testing an older HTML.

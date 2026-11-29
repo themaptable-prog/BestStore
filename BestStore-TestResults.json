@@ -1,10 +1,10 @@
 {
-  "version": "0.02",
-  "suite": "0.02",
-  "build": "64b391545674203e6a20bf4218e7b332cffb8702b1123df6df5321aa121b84b2",
-  "time": "2026-11-29T14:30:01.391Z",
+  "version": "0.03",
+  "suite": "0.03",
+  "build": "bf2349063b72c10a1354c021ca3550cd0d321f9c00c672faf30253f83fef5399",
+  "time": "2026-11-29T15:03:05.935Z",
   "runtime": "v22.16.0",
-  "passed": 31,
+  "passed": 35,
   "failed": 0,
   "tests": [
     {
@@ -129,6 +129,22 @@
     },
     {
       "id": "AUTH-confirm",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-confirm-short",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-counts",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-match",
+      "status": "pass"
+    },
+    {
+      "id": "AUTH-draft-grace",
       "status": "pass"
     }
   ],

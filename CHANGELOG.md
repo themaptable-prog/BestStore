@@ -1,3 +1,9 @@
+# v0.03 — Android corrective preview
+- Separate master and confirmation length feedback and reveal controls.
+- Brief masked creation-only background grace; existing unlock input clearing retained.
+- TestLab version and source-section checks with diagnostic JSON.
+- No encryption format changes; physical Android validation pending.
+
 # v0.02 — targeted corrective preview
 - Distinguish content/file/loopback from remote and embedded execution; require secure context and Web Crypto.
 - Show persistent environment diagnostics.

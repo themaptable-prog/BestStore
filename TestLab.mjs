@@ -1,7 +1,13 @@
 import fs from 'node:fs';import vm from 'node:vm';import {createHash,webcrypto} from 'node:crypto';import {TextEncoder,TextDecoder} from 'node:util';import assert from 'node:assert/strict';
-const html=fs.readFileSync(new URL('./BestStore.html',import.meta.url),'utf8'), script=html.split('<script>')[1].split('</script>')[0];
+const VERSION='0.03';
+const path=new URL('./BestStore.html',import.meta.url);
+let html='',script='';
+function incompatible(reason){const report={version:VERSION,suite:VERSION,build:html?createHash('sha256').update(html).digest('hex'):null,runtime:process.version,passed:0,failed:1,tests:[{id:'SETUP-001',status:'fail',error:reason}],releaseGate:'preview-only'};fs.writeFileSync(new URL('./BestStore-TestResults.json',import.meta.url),JSON.stringify(report,null,2));console.error(reason);process.exit(1);}
+try{html=fs.readFileSync(path,'utf8')}catch{incompatible('BestStore.html missing or unreadable. Extract the complete matching ZIP into a new folder.');}
+if(!html.includes('BestStore v'+VERSION+' — Development Preview'))incompatible('Application version mismatch. TestLab v'+VERSION+' requires BestStore.html v'+VERSION+'. Extract both from the same ZIP.');
+const match=html.match(/<script>([\s\S]*?)<\/script>/);if(!match)incompatible('Application script missing.');script=match[1];
 const results=[];async function test(id,fn){try{await fn();results.push({id,status:'pass'})}catch(e){results.push({id,status:'fail',error:String(e.message).slice(0,160)})}}
-const section=(a,b)=>script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
+const section=(a,b)=>{const start=script.indexOf(a),end=script.indexOf(b,start+1);if(start<0||end<0)incompatible('Required production source section missing: '+a);return script.slice(start,end);};
 const ctx=vm.createContext({crypto:webcrypto,TextEncoder,TextDecoder,atob,btoa,Uint8Array,console,structuredClone});
 vm.runInContext('const KDF_ITERATIONS=600000, LEGACY_ITERATIONS=310000, MAX_FILE=16*1024*1024;'+section('function validateEnvelope(obj)','async function readEnvelope')+section('const enc = new TextEncoder()','/* =========================================================================\n     5.')+section('function randInt(max)','document.querySelectorAll(".gen-mode-btn")')+';globalThis.api={encryptVault,decryptVault,validateEnvelope,validateData,deriveAesKey,randInt};',ctx);
 const a=ctx.api,key=new TextEncoder().encode('mode:alpha|synthetic-test-only-passphrase'), data={name:'Test',entries:[{id:'1',use:'Example',username:'dummy',password:'dummy',note:''}]};let env;
@@ -21,4 +27,10 @@ await test('AUTH-70',()=>{const x='a'.repeat(70);validateNewMaster('alphanumeric
 await test('AUTH-short',()=>assert.throws(()=>validateNewMaster('alphanumeric','short','short')));
 await test('AUTH-mode',()=>assert.throws(()=>validateNewMaster('integer','1'.repeat(70),'1'.repeat(70))));
 await test('AUTH-confirm',()=>assert.throws(()=>validateNewMaster('alphanumeric','a'.repeat(70),'b'.repeat(70))));
-const report={version:'0.02',suite:'0.02',build:createHash('sha256').update(html).digest('hex'),time:new Date().toISOString(),runtime:process.version,passed:results.filter(x=>x.status==='pass').length,failed:results.filter(x=>x.status==='fail').length,tests:results,unverified:['Real browser workflow','Native filesystem permissions and actual writes','Mobile touch','Clipboard','Lifecycle and suspension','Cloud sync'],releaseGate:'preview-only'};fs.writeFileSync(new URL('./BestStore-TestResults.json',import.meta.url),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,failed:report.failed,releaseGate:report.releaseGate}));if(report.failed)process.exitCode=1;
+vm.runInContext(section('function masterStatusText','function refreshMasterStatus')+section('function keepCreationDraft','function clearAuthInputs')+';globalThis.mobile={masterStatusText,keepCreationDraft}',ctx);
+const {masterStatusText,keepCreationDraft}=ctx.mobile;
+await test('AUTH-confirm-short',()=>assert.throws(()=>validateNewMaster('alphanumeric','a'.repeat(70),'a'.repeat(12)),/Confirmation field/));
+await test('AUTH-counts',()=>assert.equal(masterStatusText('a'.repeat(70),'a'.repeat(12)),'Master: 70 characters | Confirmation: 12 characters | Confirmation too short'));
+await test('AUTH-match',()=>assert.match(masterStatusText('a'.repeat(70),'a'.repeat(70)),/Match$/));
+await test('AUTH-draft-grace',()=>{assert(keepCreationDraft(true,false,29999));assert(!keepCreationDraft(true,false,30000));assert(!keepCreationDraft(false,false,1));assert(!keepCreationDraft(true,true,1))});
+const report={version:VERSION,suite:VERSION,build:createHash('sha256').update(html).digest('hex'),time:new Date().toISOString(),runtime:process.version,passed:results.filter(x=>x.status==='pass').length,failed:results.filter(x=>x.status==='fail').length,tests:results,unverified:['Real browser workflow','Native filesystem permissions and actual writes','Mobile touch','Clipboard','Lifecycle and suspension','Cloud sync'],releaseGate:'preview-only'};fs.writeFileSync(new URL('./BestStore-TestResults.json',import.meta.url),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,failed:report.failed,releaseGate:report.releaseGate}));if(report.failed)process.exitCode=1;

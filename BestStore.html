@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u0Iep8b09+sZAMYAJ+58HTLbUQt0kCXZpBL4hsZBgnc='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S78RLTF2HRZjpiUYXfBkBF9w1VPSWL6piNY4dYDFWpw='; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BestStore v0.02 — Development Preview</title>
+<title>BestStore v0.03 — Development Preview</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -475,7 +475,7 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon">BS</div>
-      <span>BestStore v0.02 · Preview</span>
+      <span>BestStore v0.03 · Preview</span>
     </div>
     <span id="envBadge" class="env-badge">DETECTING...</span>
   </div>
@@ -529,7 +529,7 @@
       <div id="input-alphanumeric" class="auth-panel">
         <label for="alphaSecret">Master Passphrase / Password</label>
         <div class="row">
-          <input type="password" id="alphaSecret" placeholder="Enter passphrase..." autocomplete="off" style="flex:1;" />
+          <input type="password" id="alphaSecret" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter passphrase..." autocomplete="off" style="flex:1;" />
           <button type="button" id="toggleAlphaPeek" class="small">Show</button>
         </div>
       </div>
@@ -564,7 +564,7 @@
       <div id="createOptions" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
         <label for="vaultNameInput">Vault Label (stored in metadata)</label>
         <input type="text" id="vaultNameInput" value="BestStore Vault" style="margin-bottom: 10px;" />
-        <label for="confirmSecret">Confirm master passphrase</label><input type="password" id="confirmSecret" autocomplete="off" style="margin-bottom:10px"><div class="muted" style="margin-bottom: 8px;">
+        <label for="confirmSecret">Confirm master passphrase</label><div class="row"><input type="password" id="confirmSecret" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="min-width:0;flex:1"><button type="button" id="toggleConfirmPeek" class="small">Show</button></div><p id="masterStatus" class="muted" aria-live="polite"></p><div class="muted" style="margin-bottom: 8px;">
           Tip: Enter your chosen key above, then click <strong>Initialize &amp; Save New Vault</strong>. Your vault is encrypted locally using PBKDF2-SHA256 (600,000 iterations for new saves) + AES-256-GCM.
         </div>
       </div>
@@ -742,6 +742,7 @@
   function validateNewMaster(mode, value, confirmation) {
     if(mode !== "alphanumeric") throw new Error("Choose Alphanumeric to create a new vault.");
     if(value.length < 16) throw new Error("Master passphrase field contains fewer than 16 characters. Enter it or select Use as master passphrase.");
+    if(confirmation.length < 16) throw new Error("Confirmation field contains fewer than 16 characters.");
     if(value !== confirmation) throw new Error("Passphrases did not match. Check both fields.");
   }
   const environment = executionStatus(location.protocol, location.hostname, window.isSecureContext === true,
@@ -1193,11 +1194,28 @@
     throw new Error("Unsupported unlock mode.");
   }
 
+  function masterStatusText(a,b) {
+    return `Master: ${a.length} characters | Confirmation: ${b.length} characters | ${a.length < 16 ? "Master too short" : b.length < 16 ? "Confirmation too short" : a === b ? "Match" : "Do not match"}`;
+  }
+  function refreshMasterStatus() {
+    document.getElementById("masterStatus").textContent=masterStatusText(document.getElementById("alphaSecret").value,document.getElementById("confirmSecret").value);
+  }
+  for(const id of ["alphaSecret","confirmSecret"]) document.getElementById(id).addEventListener("input",refreshMasterStatus);
+  document.getElementById("toggleConfirmPeek").addEventListener("click",()=>{
+    const el=document.getElementById("confirmSecret"); el.type=el.type==="password"?"text":"password";
+    document.getElementById("toggleConfirmPeek").textContent=el.type==="password"?"Show":"Hide";
+  });
+  function maskMasterInputs(){
+    document.getElementById("alphaSecret").type="password";document.getElementById("toggleAlphaPeek").textContent="Show";
+    document.getElementById("confirmSecret").type="password";document.getElementById("toggleConfirmPeek").textContent="Show";
+  }
+  function keepCreationDraft(creating,unlocked,elapsed){return creating && !unlocked && elapsed < 30000;}
   function clearAuthInputs() {
-    document.getElementById("confirmSecret").value="";
+    document.getElementById("confirmSecret").value=""; maskMasterInputs();
     document.getElementById("alphaSecret").value = "";
     document.getElementById("alphaSecret").type="password";document.getElementById("toggleAlphaPeek").textContent="Show";
     document.getElementById("intSecret").value = "";
+    refreshMasterStatus();
     patternSequence = [];
     drawPatternCanvas();
     colourSequence = [];
@@ -1208,7 +1226,7 @@
      6. UNLOCK, CREATE, SAVE, BACKUP & ACCESSIBLE EXPORT
      ========================================================================= */
   function setCreateMode(create) {
-    isCreateMode = create;
+    isCreateMode = create; refreshMasterStatus();
     if(create) setUnlockMode("alphanumeric");
     document.querySelectorAll(".mode-tab").forEach(b=>b.classList.toggle("hidden",create && b.dataset.mode!=="alphanumeric"));
     document.getElementById("btnUseMaster").classList.toggle("hidden",!create);
@@ -1269,7 +1287,7 @@
   });
 
   document.getElementById("btnAuthSubmit").addEventListener("click", async () => {
-    if(environment!=="ready"){showToast(envHelp.textContent);return;} if(busy)return; setBusy(true); let secretBytes; const creating=isCreateMode;
+    if(environment!=="ready"){showToast(envHelp.textContent);return;} if(busy)return; if(document.hidden)return; setBusy(true); let secretBytes; const creating=isCreateMode;
     try {
       if(creating) validateNewMaster(activeMode,document.getElementById("alphaSecret").value,document.getElementById("confirmSecret").value);
       secretBytes=extractCanonicalSecretBytes();
@@ -1837,6 +1855,7 @@
     setUnlockMode("alphanumeric");
     document.getElementById("alphaSecret").value=generatedSecret;
     document.getElementById("confirmSecret").value=generatedSecret;
+    refreshMasterStatus();
     generatedSecret=""; document.getElementById("genResultText").textContent="Transferred to master fields";
     document.getElementById("entropyLabel").textContent="Strength: —";document.getElementById("entropyFill").style.width="0%";
     document.getElementById("authTitle").scrollIntoView({block:"center"});
@@ -1854,8 +1873,8 @@
      ========================================================================= */
   if(!["alphanumeric","integer","pattern","colours"].includes(activeMode))activeMode="alphanumeric";
   for(const event of ["pointerdown","keydown","input"]) document.addEventListener(event,()=>{lastActivity=Date.now()},{passive:true});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now(); clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true);});
-  setInterval(()=>{if(vaultData && (Date.now()-lastActivity>180000 || (document.hidden && hiddenAt && Date.now()-hiddenAt>30000)))lockVault(true);},1000);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now(); maskMasterInputs(); if(!keepCreationDraft(isCreateMode,!!vaultData,0))clearAuthInputs();document.getElementById("searchInput").value=""; generatedSecret="";document.getElementById("genResultText").textContent="Click Generate";}else {if(hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && hiddenAt && Date.now()-hiddenAt>30000)lockVault(true); hiddenAt=0;}});
+  setInterval(()=>{if(document.hidden && hiddenAt && !keepCreationDraft(isCreateMode,!!vaultData,Date.now()-hiddenAt))clearAuthInputs(); if(vaultData && (Date.now()-lastActivity>180000 || (document.hidden && hiddenAt && Date.now()-hiddenAt>30000)))lockVault(true);},1000);
   window.addEventListener("beforeunload",e=>{if(dirty||memoryOnly){e.preventDefault();e.returnValue="";}});
   setUnlockMode(activeMode);
   drawPatternCanvas();
