@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2pvvaoIAhESljEf7wrfkReL2Ty+4IdWPq+VnECXI4JM='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>BestStore Recovery Reader v0.10</title><style>body{background:#0b0e14;color:#e6edf7;font:16px system-ui;max-width:720px;margin:auto;padding:24px}input,select,button{font:inherit;margin:8px 0;padding:10px;max-width:100%}input[type=password]{width:90%}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{border:1px solid #43536d;padding:12px;margin:8px 0}</style></head><body><h1>BestStore Recovery Reader</h1><p>Read-only, offline. Open only verified copies. Expand entries to view secrets; lock before leaving.</p><label>Open encrypted file <input id="pick" type="file" accept=".enc,.json"></label><p>Legacy pattern: zero-based dot indices separated by hyphens. Legacy colours: RED ORG YEL GRN TEA BLU IND PUR PNK, separated by hyphens. Legacy integer: original digits.</p><label>Method <select id="mode"><option value="alpha">Master passphrase</option><option value="recovery">Emergency recovery key</option><option value="int">Legacy integer</option><option value="pattern">Legacy pattern</option><option value="colours">Legacy colours</option></select></label><br><input id="secret" type="password" autocomplete="off" aria-label="Secret"><br><button id="unlock">Unlock</button> <button id="lock">Lock</button><p id="status" role="status">Select encrypted file</p><div id="output"></div><div id="payload" hidden></div><script>
+'use strict';
+const MAX_FILE=16*1024*1024, KDF_ITERATIONS=600000, LEGACY_ITERATIONS=310000;
+  function validateEnvelope(obj) {
+    if (!obj || !["BestStore-v1","BestStore-v2","BestStore-v3"].includes(obj.format) || obj.kdf !== "PBKDF2-SHA256" || obj.cipher !== "AES-256-GCM") throw new Error("Unsupported vault format");
+    if(obj.format==="BestStore-v3" && (typeof obj.vaultId!=="string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(obj.vaultId)))throw new Error("Invalid vault identity");
+    const n = obj.iterations ?? LEGACY_ITERATIONS;
+    if (!Number.isInteger(n) || n < LEGACY_ITERATIONS || n > 2000000) throw new Error("Invalid KDF iterations");
+    if(obj.format!=="BestStore-v1" && n< KDF_ITERATIONS) throw new Error("Invalid v2 KDF iterations");
+    for (const [k,min,max] of [["salt",16,16],["iv",12,12],["ciphertext",16,MAX_FILE],...(obj.format!=="BestStore-v1"?[["wrapIv",12,12],["wrappedKey",48,48]]:[]),...(obj.format==="BestStore-v3"?[["recoveryIv",12,12],["recoveryWrapped",48,48]]:[])]) {
+      const v=obj[k]; if(typeof v!=="string" || v.length>MAX_FILE*2 || !/^[A-Za-z0-9+/]+={0,2}$/.test(v) || v.length%4) throw new Error("Invalid "+k);
+      const size=atob(v).length; if(size<min || size>max) throw new Error("Invalid "+k+" length");
+    }
+  }
+  function validateData(d) {
+    if(!d || typeof d.name!=="string" || !Array.isArray(d.entries) || d.entries.length>10000) throw new Error("Invalid vault contents");
+    const ids=new Set(); for(const e of d.entries){if(!e || typeof e.id!=="string" || ids.has(e.id)) throw new Error("Invalid entry ID"); ids.add(e.id); if(e.category!==undefined&&! ["Login","Secure note","Recovery","Device","Developer","Other"].includes(e.category))throw new Error("Invalid category"); for(const k of ["use","username","password","note"]) if(typeof e[k]!=="string" || e[k].length>100000) throw new Error("Invalid entry field");} return d;
+  }
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  function bufToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBuf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  async function deriveAesKey(secretBytes, saltBytes, iterations = KDF_ITERATIONS) {
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      secretBytes,
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: saltBytes,
+        iterations,
+        hash: "SHA-256"
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptVault(dataObj, secretBytes) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(secretBytes, salt, KDF_ITERATIONS);
+    const plaintext = enc.encode(JSON.stringify(dataObj));
+    const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+    return {
+      format: "BestStore-v1",
+      kdf: "PBKDF2-SHA256",
+      iterations: KDF_ITERATIONS,
+      cipher: "AES-256-GCM",
+      label: dataObj.name || "BestStore Vault",
+      updatedAt: new Date().toISOString(),
+      salt: bufToBase64(salt),
+      iv: bufToBase64(iv),
+      ciphertext: bufToBase64(cipherBuf)
+    };
+  }
+
+  async function decryptVault(envelope, secretBytes) {
+    validateEnvelope(envelope);
+    if(envelope.format!=="BestStore-v1") throw new Error("Expected legacy vault");
+    const salt = base64ToBuf(envelope.salt);
+    const iv = base64ToBuf(envelope.iv);
+    const ciphertext = base64ToBuf(envelope.ciphertext);
+    const key = await deriveAesKey(secretBytes, salt, envelope.iterations ?? LEGACY_ITERATIONS);
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+    return validateData(JSON.parse(dec.decode(plainBuf)));
+  }
+
+  // V2: a random data key, wrapped by the password-derived key. No password retained.
+  function v2WrapAAD(h){return enc.encode(JSON.stringify([h.format,h.kdf,h.cipher,h.iterations,h.salt,h.wrapIv,"wrap"]));}
+  function v2DataAAD(h){return enc.encode(JSON.stringify([h.format,h.kdf,h.cipher,h.iterations,h.salt,h.wrapIv,h.wrappedKey,...(h.format==="BestStore-v3"?[h.vaultId,h.recoveryIv,h.recoveryWrapped]:[]),"data"]));}
+  function recoveryAAD(h){return enc.encode(JSON.stringify([h.format,h.vaultId,h.salt,h.wrapIv,h.wrappedKey,h.recoveryIv,"recovery"]));}
+  function recoveryBytes(code){if(typeof code!=="string"||!/^BSR1-[0-9a-f]{64}$/i.test(code))throw new Error("Recovery key must be BSR1- followed by 64 hexadecimal digits");return Uint8Array.from(code.slice(5).match(/../g),x=>parseInt(x,16));}
+  function generateRecoveryCode(){const b=crypto.getRandomValues(new Uint8Array(32));try{return "BSR1-"+Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");}finally{b.fill(0);}}
+  function sessionHeader(h){const {format,kdf,cipher,iterations,salt,wrapIv,wrappedKey}=h;return Object.freeze({format,kdf,cipher,iterations,salt,wrapIv,wrappedKey,...(format==="BestStore-v3"?{vaultId:h.vaultId,recoveryIv:h.recoveryIv,recoveryWrapped:h.recoveryWrapped}:{})});}
+  async function recoverySession(h,code){validateEnvelope(h);if(h.format!=="BestStore-v3")throw new Error("Recovery not enabled");const bytes=recoveryBytes(code);let raw;try{const k=await crypto.subtle.importKey("raw",bytes,"AES-GCM",false,["decrypt"]);raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBuf(h.recoveryIv),additionalData:recoveryAAD(h)},k,base64ToBuf(h.recoveryWrapped)));return {header:sessionHeader(h),key:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]),recovered:true};}finally{bytes.fill(0);raw?.fill(0);}}
+  async function unlockRecovery(h,code){const session=await recoverySession(h,code);return {session,data:await readSession(h,session)};}
+  function snapshotRecord(envelope){validateEnvelope(envelope);return {id:crypto.randomUUID(),envelope:structuredClone(envelope)};}
+  function canReplaceFile(current,baseline){return current===baseline;}
+
+  async function newSession(secret,recoveryCode=null,vaultId=null){
+    const raw=crypto.getRandomValues(new Uint8Array(32));
+    try{
+      const h={format:recoveryCode?"BestStore-v3":"BestStore-v2",kdf:"PBKDF2-SHA256",cipher:"AES-256-GCM",iterations:KDF_ITERATIONS,salt:bufToBase64(crypto.getRandomValues(new Uint8Array(16))),wrapIv:bufToBase64(crypto.getRandomValues(new Uint8Array(12)))};
+      const kek=await deriveAesKey(secret,base64ToBuf(h.salt),h.iterations);
+      h.wrappedKey=bufToBase64(await crypto.subtle.encrypt({name:"AES-GCM",iv:base64ToBuf(h.wrapIv),additionalData:v2WrapAAD(h)},kek,raw));
+      if(recoveryCode){h.vaultId=vaultId||crypto.randomUUID();h.recoveryIv=bufToBase64(crypto.getRandomValues(new Uint8Array(12)));const b=recoveryBytes(recoveryCode);try{const rk=await crypto.subtle.importKey("raw",b,"AES-GCM",false,["encrypt"]);h.recoveryWrapped=bufToBase64(await crypto.subtle.encrypt({name:"AES-GCM",iv:base64ToBuf(h.recoveryIv),additionalData:recoveryAAD(h)},rk,raw));}finally{b.fill(0);}}
+      return {header:Object.freeze(h),key:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"])};
+    }finally{raw.fill(0);}
+  }
+  async function openSession(h,secret){
+    validateEnvelope(h); if(h.format==="BestStore-v1")throw new Error("Expected wrapped vault");
+    const kek=await deriveAesKey(secret,base64ToBuf(h.salt),h.iterations);
+    const raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBuf(h.wrapIv),additionalData:v2WrapAAD(h)},kek,base64ToBuf(h.wrappedKey)));
+    try{return {header:sessionHeader(h),key:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"])};}finally{raw.fill(0);}
+  }
+  async function sealSession(data,session){
+    if(!session.key)return encryptVault(data,session.legacy);
+    validateData(data);const iv=crypto.getRandomValues(new Uint8Array(12));const plain=enc.encode(JSON.stringify(data));
+    try{return {...session.header,iv:bufToBase64(iv),ciphertext:bufToBase64(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:v2DataAAD(session.header)},session.key,plain))};}finally{plain.fill(0);}
+  }
+  async function readSession(h,session){
+    if(!session.key)return decryptVault(h,session.legacy);
+    validateEnvelope(h);if(v2DataAAD(h).toString()!==v2DataAAD(session.header).toString())throw new Error("Vault header mismatch");
+    const plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBuf(h.iv),additionalData:v2DataAAD(h)},session.key,base64ToBuf(h.ciphertext)));
+    try{return validateData(JSON.parse(dec.decode(plain)));}finally{plain.fill(0);}
+  }
+  async function unlockSession(h,secret){
+    const session=h.format!=="BestStore-v1"?await openSession(h,secret):{legacy:secret.slice()};
+    try{return {session,data:await readSession(h,session)};}catch(e){session.legacy?.fill(0);throw e;}
+  }
+
+
+const $=id=>document.getElementById(id);let envelope=null,generation=0,timer;const ready=window.top===window.self&&isSecureContext&&!!globalThis.crypto?.subtle&&(['file:','content:'].includes(location.protocol)||(['http:','https:'].includes(location.protocol)&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)));
+function lock(){generation++;clearTimeout(timer);$('secret').value='';$('output').replaceChildren();$('status').textContent='Locked';}
+function load(text){lock();envelope=null;if(text.length>MAX_FILE)throw Error('File too large');const h=JSON.parse(text);validateEnvelope(h);envelope=h;$('status').textContent=h.format+' loaded — locked';}
+$('pick').onchange=async()=>{lock();envelope=null;try{const f=$('pick').files[0];if(!f||f.size>MAX_FILE)throw Error('Invalid file size');await f.text().then(load);}catch(e){$('status').textContent=e.message;}finally{$('pick').value='';}};
+$('lock').onclick=lock;document.addEventListener('visibilitychange',()=>{if(document.hidden)lock();});
+$('unlock').onclick=async()=>{if(!ready||!envelope)return;const secret=$('secret').value,mode=$('mode').value;lock();const token=generation;$('unlock').disabled=true;let bytes,opened;try{if(mode==='recovery')opened=await unlockRecovery(envelope,secret);else{if(envelope.format!=='BestStore-v1'&&mode!=='alpha')throw Error('Use master passphrase');bytes=enc.encode('mode:'+mode+'|'+secret);opened=await unlockSession(envelope,bytes);}if(token!==generation||document.hidden)return;const root=$('output');for(const entry of opened.data.entries){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=entry.use||'(unnamed entry)';details.append(summary);for(const name of ['category','username','password','note']){const pre=document.createElement('pre');pre.textContent=name+': '+(entry[name]||'');details.append(pre);}root.append(details);}$('status').textContent='Read-only access — locks after 60 seconds or backgrounding';timer=setTimeout(lock,60000);}catch(e){if(token===generation)$('status').textContent='Unlock failed: '+e.message;}finally{bytes?.fill(0);opened?.session.legacy?.fill(0);$('unlock').disabled=!ready;}};
+try{const payload=$('payload').textContent.trim();if(payload){if(payload.length>MAX_FILE*2)throw Error('Archive too large');load(dec.decode(base64ToBuf(payload)));}}catch(e){$('status').textContent='Invalid archive: '+e.message;}
+if(!ready){$('unlock').disabled=true;$('status').textContent='Local secure browser required; use the included launcher with the reader if necessary.';}
+</script></body></html>

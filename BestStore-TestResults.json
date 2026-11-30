@@ -1,10 +1,10 @@
 {
-  "version": "0.09",
-  "suite": "0.09",
-  "build": "21cbd2a8683a8250aaaccb246a52cce47a427e6a3579654d7908b19f4fdfc213",
-  "time": "2026-11-29T16:37:55.008Z",
+  "version": "0.10",
+  "suite": "0.10",
+  "build": "fa5aa76a6154ce530d08a322215c5f0b351638facb023c6e2cff99d1d85742d2",
+  "time": "2026-11-29T22:17:34.835Z",
   "runtime": "v22.16.0",
-  "passed": 89,
+  "passed": 96,
   "failed": 0,
   "tests": [
     {
@@ -361,6 +361,34 @@
     },
     {
       "id": "SYNC-source-isolation",
+      "status": "pass"
+    },
+    {
+      "id": "ARCHIVE-roundtrip",
+      "status": "pass"
+    },
+    {
+      "id": "ARCHIVE-csp",
+      "status": "pass"
+    },
+    {
+      "id": "ARCHIVE-injection",
+      "status": "pass"
+    },
+    {
+      "id": "ARCHIVE-invalid",
+      "status": "pass"
+    },
+    {
+      "id": "GUIDE-coverage",
+      "status": "pass"
+    },
+    {
+      "id": "READER-csp",
+      "status": "pass"
+    },
+    {
+      "id": "SETUP-run",
       "status": "pass"
     }
   ],

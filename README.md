@@ -1,4 +1,4 @@
-# BestStore v0.09 — development preview
+# BestStore v0.10 — development preview
 Use dummy data only; not independently audited. Open BestStore.html locally. Android may need `node LaunchBestStore.mjs` and the displayed loopback address. No npm dependencies; Node 22+.
 
 ## New format and master changes
@@ -39,7 +39,7 @@ Retention uses UTC days and weeks, retains newest per day/week in the configured
 Password generation uses bounded rejection sampling and verifies the selected rules; incompatible or very restrictive options produce an explicit error. Pronounceable mode is disabled until redesigned. The 190-word list remains bundled, with 6–16 words and 12 as default; random 12-word selection contributes about 91 bits before optional suffixes. No separator-free mode. Constrained password strength display is an upper-bound estimate, not exact entropy. Categories are optional encrypted entry fields (old vaults default to Login). The dashboard counts entries with reused passwords, passwords shorter than 12 characters and logins without passwords; these are indicators, not complete strength analysis. No network lookup. Older builds may discard category metadata when editing; use v0.09 for edits.
 
 ## One-command verification
-Run `node TestLab.mjs` in the extracted folder. It writes BestStore-TestResults.json. Expected 89 passes, zero failures. It includes the previous 70 core tests, new production-function tests, simulated browser folder adapter and real temporary-file companion tests. It never needs your real vault. Browser integration remains unverified here.
+Run `node TestLab.mjs` in the extracted folder. It writes BestStore-TestResults.json. Expected 96 passes, zero failures. It includes the previous 70 core tests, new production-function tests, simulated browser folder adapter and real temporary-file companion tests. It never needs your real vault. Browser integration remains unverified here.
 
 ### Combined device workflow (dummy data only)
 1. Create/open a dummy vault, link a new empty working .enc if supported, choose a separate backup directory if supported, add two Login entries with the same dummy password and a Secure note. Check counts and category filtering. Generate a constrained password and a 12-word phrase; confirm direct insertion works. Save, change an entry, and verify backup status. On unsupported browsers, download a fresh encrypted copy instead.
@@ -49,3 +49,12 @@ Return the compact TestLab JSON and a short pass/fail/unsupported note for each 
 
 ## Remaining scope
 Expanded custom fields, independently sourced larger wordlist, advanced pronounceable generation, persistent device-backed convenience unlocking, full browser automation, archive reader, automatic conflict merging and independent security review remain pending. Do not replace a trusted password manager yet.
+
+## v0.10: device setup and portable recovery
+Open StorageGuide.html separately from the vault; it detects your device approximately, offers a device and provider selector, and contains 20 setup routes. No cloud auth, tokens or provider API calls in BestStore. The in-app guide shows local capability information and can export safe diagnostics without secrets. On mobile, manual download/upload is the default unless a separately verified filesystem integration exists. iOS local execution is not verified.
+
+Select Encrypted archive (.html) while unlocked to download a self-contained encrypted read-only archive. Reopen locally and verify it before relying on it. RecoveryReader.html can independently open .enc files (v1/v2/v3); it does not edit or write vaults. For a local browser lacking secure file execution, run `node LaunchBestStore.mjs --reader` and open the displayed loopback URL, then select the .enc file. Archive HTML is executable; trust its code just as you would the app. Reader locks after 60 seconds or backgrounding, but browser memory erasure is not guaranteed. All entries are decrypted while open and secrets are rendered inside collapsed details. Do not use on untrusted devices.
+
+Run `node SetupSync.mjs` to configure one local encrypted source and independent existing backup directory, then `node SetupSync.mjs --run` to repeat the backup. Configuration is in your home directory; contains paths only. Existing configuration is never overwritten automatically. No pruning. See StorageGuide.html for Task Scheduler and cron instructions. GitHub workflow runs regression tests on three operating systems once installed in the repository; no auto-publish.
+
+The full-size wordlist, richer custom fields, clipboard expiration and persistent device-backed unlocking remain outstanding.

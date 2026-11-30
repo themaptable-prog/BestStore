@@ -1,6 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
-const page=fs.readFileSync(new URL('./BestStore.html',import.meta.url));
+const page=fs.readFileSync(new URL(process.argv.includes('--reader')?'./RecoveryReader.html':'./BestStore.html',import.meta.url));
 const server=http.createServer((req,res)=>{
  const expected=`127.0.0.1:${server.address().port}`;
  if(req.headers.host!==expected || req.method!=='GET' || req.url!=='/'){res.writeHead(404);res.end();return;}

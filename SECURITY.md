@@ -1,5 +1,5 @@
 # Security policy — preview
-v0.09 is experimental. Do not submit real credentials, vaults, keys or unredacted logs with issues. Report vulnerabilities privately through the repository owner's configured private vulnerability reporting channel once enabled. Do not publish exploitable details before coordination. No independent security audit has been completed. The public landing page is for distribution; vault processing should be local on a trusted device. A hosted or altered build can access secrets. CSP is defense in depth, not release authenticity. Verify release hashes through a trusted channel. No warranty of security or recoverability.
+v0.10 is experimental. Do not submit real credentials, vaults, keys or unredacted logs with issues. Report vulnerabilities privately through the repository owner's configured private vulnerability reporting channel once enabled. Do not publish exploitable details before coordination. No independent security audit has been completed. The public landing page is for distribution; vault processing should be local on a trusted device. A hosted or altered build can access secrets. CSP is defense in depth, not release authenticity. Verify release hashes through a trusted channel. No warranty of security or recoverability.
 
 Quick lock retains the data key in RAM and is not full cryptographic locking. Convenience verifiers are ephemeral only; no persistent short-secret route to portable data. Full lock is recommended before leaving a device unattended.
 
@@ -7,3 +7,6 @@ Recovery-enabled v3 files have a second authenticated key wrap protected by a ra
 
 ## v0.09 backup and generator limitations
 Browser backups are authenticated using the current session; the companion checks structure and byte hashes only, cannot identify all corrupted or malicious ciphertext, and does not guarantee cloud delivery. Pruning is opt-in, intended for a dedicated directory per source, and can remove historical recovery points; retain independent backups. Do not edit concurrently. Category metadata is encrypted. No new cryptographic format. Generator entropy for constrained passwords is an upper bound. Browser and independent security review remain outstanding.
+
+## v0.10
+No cloud provider authentication or tokens. Provider applications operate independently. Encrypted HTML archives are executable code and must be trusted independently of their encrypted payload. The reader decrypts entries into memory and renders secrets in collapsed details; this is not protection against compromised browsers. No independent audit or physical iOS validation. Local configuration contains filesystem paths and should remain private.

@@ -1,3 +1,10 @@
+# BestStore v0.10 — recovery and storage setup preview
+- Added encrypted HTML archives and standalone recovery reader; v1/v2/v3 unchanged.
+- Added device-specific storage setup guide with four providers, five platform families, local capability diagnostics and optional local sync configuration helper.
+- Added GitHub Actions regression workflow; not executed on GitHub yet.
+- 96 local regression tests passed; browser and cloud workflows remain unverified.
+- Full wordlist, richer custom fields, clipboard expiry and persistent convenience unlocking deferred.
+
 # BestStore v0.09 — combined development preview
 Includes v0.07 backup/sync, v0.08 generator hardening and initial v0.09 categorisation/dashboard in one build. Retains v0.06 encryption formats and session/recovery workflows. Browser backup folder writes independently verified snapshots on saves; optional Node companion copies encrypted files, verifies hashes and supports opt-in daily/weekly retention. Generator uses bounded rejection sampling, longer default passphrases and explicit errors; pronounceable option disabled. Categories and local aggregate security indicators added. 89 core/adapter/filesystem tests pass; actual browser integration remains unverified. No stable release claim. Full wordlist expansion, custom fields, archive reader and persistent hardware-backed unlock deferred.
 

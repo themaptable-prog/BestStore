@@ -1,0 +1,5 @@
+*.enc
+.beststore-sync*.json
+*.tmp
+BestStore-DeviceDiagnostics.json
+BestStore-archive-*.html

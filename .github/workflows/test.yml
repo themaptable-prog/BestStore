@@ -1,0 +1,21 @@
+name: BestStore regression tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node TestLab.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beststore-results-${{ matrix.os }}
+          path: BestStore-TestResults.json
